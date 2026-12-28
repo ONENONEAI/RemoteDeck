@@ -1,0 +1,75 @@
+syntax = "proto3";
+
+package remotedeck.control.v1;
+
+enum CodecType {
+  CODEC_H264 = 0;
+  CODEC_H265 = 1;
+  CODEC_AV1 = 2;
+}
+
+message DisplayInfo {
+  uint32 id = 1;
+  string device_name = 2;
+  int32 x = 3;
+  int32 y = 4;
+  uint32 width = 5;
+  uint32 height = 6;
+  uint32 refresh_hz = 7;
+  float dpi_scale = 8;
+  bool is_primary = 9;
+  bool hdr_capable = 10;
+}
+
+message DisplayList {
+  repeated DisplayInfo displays = 1;
+  uint32 active_display_id = 2;
+}
+
+message SwitchDisplayRequest {
+  uint32 display_id = 1;
+}
+
+message StreamReconfigureRequest {
+  CodecType codec = 1;
+  uint32 width = 2;
+  uint32 height = 3;
+  uint32 fps = 4;
+  uint32 target_bitrate_kbps = 5;
+  uint32 max_bitrate_kbps = 6;
+  bool yuv444 = 7;
+  bool hdr10 = 8;
+}
+
+message PowerActionRequest {
+  enum Action {
+    LOCK = 0;
+    LOGOFF = 1;
+    REBOOT = 2;
+    SHUTDOWN = 3;
+    TRIGGER_CTRL_ALT_DEL = 4;
+  }
+  Action action = 1;
+  bool enable_reconnect_grace = 2;
+}
+
+message PrivacyScreenRequest {
+  bool enabled = 1;
+  bool block_local_input = 2;
+  string wallpaper_sha256 = 3;
+}
+
+message FileTransferMeta {
+  string transfer_id = 1;
+  string relative_path = 2;
+  uint64 total_bytes = 3;
+  uint32 chunk_size = 4;
+  string xxh3_checksum = 5;
+  bool is_host_to_controller = 6;
+}
+
+message ConPtyResize {
+  string terminal_id = 1;
+  uint32 cols = 2;
+  uint32 rows = 3;
+}

@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package remotedeck.signaling.v1;
+
+option go_package = "remotedeck/signaling/pb;pb";
+
+message SignalingEnvelope {
+  string type = 1;           // device.online | session.invite | session.accept | session.reject | webrtc.offer | webrtc.answer | webrtc.ice_candidate | session.state | device.wol_dispatch
+  uint64 seq = 2;
+  string session_id = 3;
+  string from_device = 4;
+  string to_device = 5;
+  int64 timestamp_ms = 6;
+  bytes payload_json = 7;
+}
+
+message DeviceOnline {
+  string device_id = 1;
+  string role = 2;           // "host" | "controller"
+  repeated string lan_ips = 3;
+  string lan_subnet = 4;
+  string mac_addr = 5;
+  bytes ed25519_pubkey = 6;
+  map<string, int32> features = 7;
+}
+
+message SessionInvite {
+  string auth_mode = 1;      // "account" | "temp_code"
+  string temp_code_hash = 2;
+  string caller_name = 3;
+  string caller_os = 4;
+  string caller_ip_region = 5;
+  map<string, int32> controller_features = 6;
+}
+
+message SessionAccept {
+  map<string, int32> agreed_features = 1;
+  uint32 display_count = 2;
+}
+
+message IceCandidate {
+  string candidate = 1;
+  string sdp_mid = 2;
+  int32 sdp_mline_index = 3;
+}

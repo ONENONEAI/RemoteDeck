@@ -1,0 +1,18 @@
+name = "remotedeck-e2ee-relay"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
+
+[durable_objects]
+bindings = [
+  { name = "RELAY_ROOMS", class_name = "RelayRoom" }
+]
+
+# SQLite-backed Durable Objects work on BOTH Cloudflare Workers Free & Paid plans!
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RelayRoom"]

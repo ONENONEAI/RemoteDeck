@@ -1,0 +1,64 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: remotedeck-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - RTC_DOMAIN=${RTC_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - remotedeck_net
+
+  signaling:
+    build: ./signaling
+    container_name: remotedeck-signaling
+    restart: unless-stopped
+    environment:
+      - RTC_DOMAIN=${RTC_DOMAIN}
+      - TURN_SHARED_SECRET=${TURN_SHARED_SECRET}
+      - JWT_SECRET=${JWT_SECRET}
+      - DATA_PATH=/app/data/store.json
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - remotedeck_net
+
+  coturn:
+    image: coturn/coturn:4.6-alpine
+    container_name: remotedeck-coturn
+    restart: unless-stopped
+    # 必须使用 host 网络模式承载 UDP 50000-52000 端口池与 IPv6
+    network_mode: host
+    volumes:
+      - ./turnserver.conf:/etc/coturn/turnserver.conf:ro
+      - caddy_data:/caddy_certs:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        CERT="/caddy_certs/certificates/acme-v02.api.letsencrypt.org-directory/${RTC_DOMAIN}/${RTC_DOMAIN}.crt"
+        PKEY="/caddy_certs/certificates/acme-v02.api.letsencrypt.org-directory/${RTC_DOMAIN}/${RTC_DOMAIN}.key"
+        if [ -f "$$CERT" ] && [ -f "$$PKEY" ]; then
+          exec turnserver -c /etc/coturn/turnserver.conf --realm="${RTC_DOMAIN}" --static-auth-secret="${TURN_SHARED_SECRET}" --external-ip="${PUBLIC_IPV4}/${PRIVATE_IPV4}" --cert="$$CERT" --pkey="$$PKEY"
+        else
+          echo "[coturn] TLS cert not issued yet; starting STUN/TURN on 3478 first"
+          exec turnserver -c /etc/coturn/turnserver.conf --realm="${RTC_DOMAIN}" --static-auth-secret="${TURN_SHARED_SECRET}" --external-ip="${PUBLIC_IPV4}/${PRIVATE_IPV4}"
+        fi
+
+networks:
+  remotedeck_net:
+    driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:

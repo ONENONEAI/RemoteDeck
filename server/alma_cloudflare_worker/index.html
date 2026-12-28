@@ -1,0 +1,2629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#F3F5F9" id="meta-theme" />
+  <title>RemoteDeck</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #0B0C0F; color: #FAFAFA;
+      font-family: -apple-system, BlinkMacSystemFont, "HarmonyOS Sans SC", "PingFang SC", "SF Pro Text", "Microsoft YaHei UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden; user-select: none; -webkit-user-select: none;
+    }
+    button, input, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: transparent; padding: 0; }
+    .hidden { display: none !important; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "HarmonyOS Sans SC", "PingFang SC", monospace; font-variant-numeric: tabular-nums; }
+    .no-scroll::-webkit-scrollbar { display: none; }
+    .no-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+
+    /* ==================== 1. 清爽现代配对页 (UU 浅色卡片风格) ==================== */
+    #screen-auth {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      padding: 24px; background: #F3F5F9; color: #111827;
+    }
+    .auth-card {
+      width: 100%; max-width: 340px; padding: 30px 24px 26px; border-radius: 22px;
+      background: #FFFFFF; box-shadow: 0 12px 36px rgba(15, 23, 42, 0.08);
+      display: flex; flex-direction: column; gap: 16px; text-align: center;
+    }
+    .pin-input {
+      height: 52px; border-radius: 14px; background: #F3F5F9;
+      border: 1.5px solid #E2E8F0; color: #111827;
+      font-size: 24px; font-weight: 700; letter-spacing: 0.38em;
+      text-align: center; outline: none; width: 100%;
+    }
+    .pin-input:focus { border-color: #2B72FF; background: #FFFFFF; }
+    .uu-primary-btn {
+      height: 46px; border-radius: 13px; background: #2B72FF; color: #FFFFFF;
+      font-size: 15px; font-weight: 600; width: 100%;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 18px rgba(43, 114, 255, 0.26);
+      transition: transform 90ms, background 120ms;
+    }
+    .uu-primary-btn:active { transform: scale(0.98); background: #1D63ED; }
+    .auth-err { font-size: 12px; color: #EF4444; min-height: 16px; }
+
+    /* ==================== 2. UU 同款竖屏设备主页 ==================== */
+    #screen-lobby {
+      position: fixed; inset: 0; overflow-y: auto;
+      background: #F3F5F9; color: #111827;
+      padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(28px + env(safe-area-inset-bottom, 0px));
+    }
+    .lobby-wrap { width: 100%; max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .lobby-topbar {
+      display: flex; align-items: center; justify-content: space-between; padding: 4px 2px;
+    }
+    .lobby-title-row { display: flex; align-items: center; gap: 10px; }
+    .online-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 26px; padding: 0 11px; border-radius: 999px;
+      background: #1E222B; color: #FFFFFF; font-size: 12px; font-weight: 600;
+    }
+    .online-pill i { width: 7px; height: 7px; border-radius: 50%; background: #22C55E; }
+    .lobby-devname { font-size: 23px; font-weight: 700; color: #111827; letter-spacing: -0.01em; }
+
+    .https-tip {
+      padding: 11px 14px; border-radius: 14px; background: #EEF4FF; border: 1px solid #CFE0FF;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 12px; color: #1E40AF;
+    }
+    .https-tip a {
+      padding: 6px 13px; border-radius: 9px; background: #2B72FF; color: #FFFFFF;
+      font-weight: 600; text-decoration: none; flex-shrink: 0;
+    }
+
+    /* Windows 11 Bloom 桌面预览大卡片（1:1 复刻 UU 远程设备页） */
+    .hero-card {
+      border-radius: 18px; background: #FFFFFF;
+      box-shadow: 0 8px 26px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+    }
+    .hero-preview {
+      position: relative; height: 204px; width: 100%; cursor: pointer;
+      background: linear-gradient(155deg, #B8D3F4 0%, #8CB7EC 48%, #5B8FD9 100%);
+      overflow: hidden; display: flex; align-items: flex-end; justify-content: center;
+    }
+    .hero-preview svg.bloom {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    }
+    .hero-grad {
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(10,16,28,0) 44%, rgba(10,16,28,0.72) 100%);
+    }
+    .hero-enter {
+      position: relative; z-index: 2; margin-bottom: 18px;
+      display: inline-flex; align-items: center; gap: 6px;
+      color: #FFFFFF; font-size: 19px; font-weight: 600; letter-spacing: 0.01em;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.45);
+    }
+    .hero-preview:active .hero-enter { transform: scale(0.97); }
+
+    .hero-actions {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 12px 6px; background: #FFFFFF;
+    }
+    .hero-act {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+      padding: 6px 2px; border-radius: 12px; color: #334155; font-size: 12px; font-weight: 500;
+    }
+    .hero-act:active { background: #F1F5F9; }
+    .hero-act svg { width: 22px; height: 22px; stroke: #334155; fill: none; stroke-width: 1.7; }
+
+    .lobby-panel {
+      padding: 14px; border-radius: 16px; background: #FFFFFF;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .lobby-sec-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 16px; font-weight: 700; color: #111827; padding: 0 2px;
+    }
+    .lobby-input {
+      width: 100%; border-radius: 11px; border: 1px solid #E2E8F0; background: #F8FAFC;
+      padding: 10px 12px; font-size: 13px; color: #111827; outline: none;
+      user-select: text; -webkit-user-select: text;
+    }
+    .lobby-btn-row { display: flex; gap: 8px; }
+    .l-btn {
+      flex: 1; height: 38px; border-radius: 10px; background: #F1F5F9; color: #1E293B;
+      font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center;
+      text-decoration: none;
+    }
+    .l-btn.pri { background: #2B72FF; color: #FFFFFF; }
+    .l-btn.danger { background: #FEE2E2; color: #DC2626; }
+
+    .quick-apps {
+      border-radius: 18px; background: #FFFFFF; padding: 14px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+      display: flex; flex-direction: column; gap: 8px; min-height: 110px;
+    }
+    .app-row {
+      padding: 11px 12px; border-radius: 12px; background: #F8FAFC;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 13px; font-weight: 500; color: #1E293B; text-align: left;
+    }
+    .app-row:active { background: #EFF6FF; color: #2B72FF; }
+
+    /* ==================== 3. UU 同款横屏沉浸远控视图 ==================== */
+    #screen-stream {
+      position: fixed; left: 0; top: 0; width: 100%; height: 100%;
+      display: flex; flex-direction: column; background: #000000; color: #FAFAFA;
+      transform-origin: center center; overflow: hidden;
+    }
+
+    .stream-main {
+      flex: 1; min-height: 0; min-width: 0;
+      display: flex; flex-direction: row; position: relative;
+    }
+    .viewport {
+      flex: 1; min-width: 0; min-height: 0; position: relative; overflow: hidden;
+      background: #000000;
+    }
+    #video-canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+
+    /* 右上角极简无框 FPS 水印（完全复刻 UU 远程右上角轻量小字） */
+    .hud-top {
+      position: absolute; top: 6px; right: 10px; z-index: 20;
+      display: flex; align-items: center; gap: 8px; pointer-events: none;
+    }
+    .hud-fps-txt {
+      font-size: 10px; font-weight: 500; color: rgba(255, 255, 255, 0.50);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+    .hud-chip {
+      pointer-events: auto;
+      padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      background: rgba(43, 114, 255, 0.90); color: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    }
+
+    /* 经典高对比纯白 Windows 鼠标指针 */
+    #remote-cursor {
+      position: absolute; left: 0; top: 0; width: 22px; height: 22px; z-index: 24;
+      pointer-events: none; will-change: transform;
+      filter: drop-shadow(0 1.5px 3px rgba(0,0,0,0.72));
+    }
+
+    /* 触控波纹 */
+    #tap-ripple {
+      position: absolute; width: 32px; height: 32px; margin: -16px 0 0 -16px;
+      border-radius: 50%; border: 2px solid rgba(255,255,255,0.85); z-index: 19; pointer-events: none;
+      transform: scale(0.35); opacity: 0; transition: transform 170ms ease-out, opacity 190ms ease-out;
+    }
+    #tap-ripple.pop { transform: scale(1.0); opacity: 0.9; }
+    #tap-ripple.rc { border-color: #2B72FF; transform: scale(1.25); opacity: 0.95; }
+
+    /* UU 同款右侧贴边半圆鼠标呼出球（收起虚拟鼠标时停靠在画面右边缘！） */
+    #vm-edge-tab {
+      position: absolute; right: 0; top: 50%; transform: translateY(-50%); z-index: 22;
+      width: 34px; height: 52px; border-radius: 26px 0 0 26px;
+      background: rgba(24, 27, 34, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16); border-right: none;
+      display: flex; align-items: center; justify-content: center;
+      padding-left: 4px;
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      box-shadow: -4px 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    #vm-edge-tab:active { background: rgba(43, 114, 255, 0.85); }
+
+    /* ==================== UU 原版冰雾蓝悬浮虚拟鼠标（握住下半掌托即带动鼠标+左上箭头同步滑行！） ==================== */
+    #vm-wrap {
+      position: absolute; left: 0; top: 0; width: 122px; height: 138px; z-index: 23;
+      touch-action: none; will-change: transform;
+    }
+    .vm-shell {
+      position: relative; width: 122px; height: 138px;
+      border-radius: 40px;
+      background: rgba(222, 235, 252, 0.88);
+      border: 2px solid rgba(112, 125, 144, 0.92);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      overflow: hidden;
+    }
+    .vm-top-row {
+      position: relative; height: 70px;
+      display: grid; grid-template-columns: 1fr 1fr;
+      border-bottom: 1.8px solid rgba(112, 125, 144, 0.88);
+    }
+    .vm-btn-l { border-right: 0.9px solid rgba(112, 125, 144, 0.88); touch-action: none; transition: background 60ms; }
+    .vm-btn-r { border-left: 0.9px solid rgba(112, 125, 144, 0.88); touch-action: none; transition: background 60ms; }
+    .vm-btn-l.held, .vm-btn-r.held { background: rgba(43, 114, 255, 0.30); }
+
+    .vm-wheel-cap {
+      position: absolute; left: 50%; top: 10px; transform: translateX(-50%);
+      width: 26px; height: 43px; border-radius: 10px;
+      background: #E3EEFD; border: 1.8px solid rgba(112, 125, 144, 0.92);
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: 6px 0; z-index: 3; touch-action: none;
+    }
+    .vm-wheel-cap:active { background: #C9DDFB; }
+    .vm-tri-up {
+      width: 0; height: 0;
+      border-left: 4px solid transparent; border-right: 4px solid transparent;
+      border-bottom: 5px solid #6B788A;
+    }
+    .vm-tri-dn {
+      width: 0; height: 0;
+      border-left: 4px solid transparent; border-right: 4px solid transparent;
+      border-top: 5px solid #6B788A;
+    }
+    .vm-mid-grip {
+      position: absolute; left: 50%; top: 70px; transform: translate(-50%, -50%);
+      width: 27px; height: 27px; border-radius: 9px;
+      background: #E3EEFD; border: 1.8px solid rgba(112, 125, 144, 0.92);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3.5px; z-index: 4; touch-action: none;
+    }
+    .vm-mid-grip.locked { background: #2B72FF; border-color: #1E5CE6; }
+    .vm-mid-grip i { width: 10px; height: 2px; border-radius: 1px; background: #6B788A; display: block; }
+    .vm-mid-grip.locked i { background: #FFFFFF; }
+
+    .vm-palm-pad { height: 68px; width: 100%; touch-action: none; }
+    .vm-palm-pad:active { background: rgba(43, 114, 255, 0.08); }
+
+    .vm-close-x {
+      position: absolute; right: -30px; top: 6px;
+      width: 26px; height: 26px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.38);
+      color: #FFFFFF; font-size: 15px; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    }
+    .vm-close-x:active { background: rgba(255, 255, 255, 0.48); }
+
+    /* ==================== UU 同款右侧固定竖向工具栏 ==================== */
+    .uu-sidebar {
+      width: 64px; flex-shrink: 0;
+      background: #15171C;
+      border-left: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex; flex-direction: column; align-items: center; justify-content: space-around;
+      padding: 8px 2px; z-index: 36;
+    }
+    .uu-side-btn {
+      position: relative; width: 56px; padding: 7px 2px; border-radius: 11px;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      color: #C8CDD6; font-size: 11px; font-weight: 500; line-height: 1.15; text-align: center;
+      transition: background 120ms, color 120ms;
+    }
+    .uu-side-btn:active { background: rgba(255, 255, 255, 0.08); }
+    .uu-side-btn.on { color: #FFFFFF; background: rgba(43, 114, 255, 0.24); }
+    .uu-side-btn svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 1.65; }
+    .side-dot {
+      position: absolute; top: 4px; right: 9px;
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #22C55E; box-shadow: 0 0 8px rgba(34, 197, 94, 0.9);
+    }
+
+    /* ==================== UU 同款右侧「操作」磨砂抽屉 ==================== */
+    .drawer-mask { position: absolute; inset: 0; z-index: 30; background: rgba(0, 0, 0, 0.35); }
+    .uu-drawer {
+      position: absolute; top: 0; right: 0; bottom: 0; width: 320px; max-width: 92%; z-index: 32;
+      background: rgba(38, 41, 49, 0.95);
+      border-left: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
+      padding: 14px 15px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 14px;
+      box-shadow: -16px 0 44px rgba(0, 0, 0, 0.55);
+    }
+    .top-tiles {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px;
+    }
+    .uu-tile {
+      width: 62px; height: 62px; flex-shrink: 0; border-radius: 14px;
+      background: rgba(255, 255, 255, 0.10);
+      color: #E5E7EB; font-size: 11px; font-weight: 500;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+      transition: background 120ms, color 120ms;
+    }
+    .uu-tile svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.75; }
+    .uu-tile.on { background: #2B72FF; color: #FFFFFF; font-weight: 600; }
+    .uu-tile.exit { background: rgba(239, 68, 68, 0.16); color: #FCA5A5; }
+
+    .uu-sec-title { font-size: 13px; color: #9CA3AF; font-weight: 500; margin-bottom: -4px; display: flex; justify-content: space-between; }
+
+    /* UU 蓝双模式大卡片（屏幕触控 | 鼠标指针） */
+    .uu-mode-card {
+      border-radius: 14px; background: rgba(255, 255, 255, 0.07); overflow: hidden;
+    }
+    .uu-mode-tabs { display: grid; grid-template-columns: 1fr 1fr; background: rgba(0, 0, 0, 0.22); }
+    .uu-mode-tab {
+      position: relative; height: 42px; font-size: 14px; font-weight: 600; color: #D1D5DB;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .uu-mode-tab.on { background: #2B72FF; color: #FFFFFF; border-radius: 12px 12px 0 0; }
+    .uu-mode-tab.on::after {
+      content: ""; position: absolute; bottom: 5px; width: 14px; height: 2.5px;
+      border-radius: 2px; background: #FFFFFF;
+    }
+    .uu-mode-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 11px; }
+    .uu-switch-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .uu-sw-txt { display: flex; flex-direction: column; gap: 2px; }
+    .uu-sw-txt strong { font-size: 13px; font-weight: 600; color: #F3F4F6; }
+    .uu-sw-txt span { font-size: 11px; color: #9CA3AF; }
+    .uu-switch {
+      width: 44px; height: 25px; border-radius: 999px; background: rgba(255,255,255,0.18);
+      position: relative; flex-shrink: 0; transition: background 140ms;
+    }
+    .uu-switch::after {
+      content: ""; position: absolute; left: 2.5px; top: 2.5px;
+      width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF;
+      transition: transform 140ms; box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+    }
+    .uu-switch.on { background: #2B72FF; }
+    .uu-switch.on::after { transform: translateX(19px); }
+
+    .uu-seg {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      background: rgba(0, 0, 0, 0.22); padding: 4px; border-radius: 12px;
+    }
+    .uu-seg button {
+      height: 32px; border-radius: 9px; font-size: 12px; font-weight: 500; color: #D1D5DB;
+    }
+    .uu-seg button.on { background: #2B72FF; color: #FFFFFF; font-weight: 600; }
+
+    .win-pills { display: flex; gap: 6px; overflow-x: auto; }
+    .win-pill {
+      height: 32px; padding: 0 12px; border-radius: 9px; font-size: 12px;
+      background: rgba(255,255,255,0.08); color: #D1D5DB; white-space: nowrap; flex-shrink: 0;
+      max-width: 150px; overflow: hidden; text-overflow: ellipsis;
+    }
+    .win-pill.on { background: #2B72FF; color: #FFFFFF; font-weight: 600; }
+
+    .drawer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .d-btn {
+      height: 34px; border-radius: 9px; background: rgba(255,255,255,0.08);
+      color: #E5E7EB; font-size: 12px; font-weight: 500;
+    }
+    .d-btn:active { background: rgba(255,255,255,0.16); }
+    .d-btn.danger { background: rgba(239,68,68,0.16); color: #FCA5A5; }
+
+    /* ==================== UU 同款三合一键盘栏（输入法 | 快捷键 | 电脑键盘 ⊗） ==================== */
+    .uu-kb-bar {
+      flex-shrink: 0; background: #1E2128; border-top: 1px solid rgba(255,255,255,0.08); z-index: 42;
+      display: flex; flex-direction: column;
+    }
+    .uu-kb-tabs {
+      height: 40px; display: flex; align-items: center; justify-content: center;
+      position: relative; padding: 0 44px;
+    }
+    .uu-kb-tab {
+      flex: 1; max-width: 160px; height: 40px; font-size: 14px; font-weight: 500; color: #9CA3AF;
+      position: relative; display: flex; align-items: center; justify-content: center;
+    }
+    .uu-kb-tab.on { color: #3B82F6; font-weight: 600; }
+    .uu-kb-tab.on::after {
+      content: ""; position: absolute; bottom: 0; width: 40px; height: 2.5px;
+      border-radius: 2px; background: #3B82F6;
+    }
+    .uu-kb-close {
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      width: 24px; height: 24px; border-radius: 50%;
+      background: rgba(255,255,255,0.78); color: #1E2128;
+      font-size: 15px; font-weight: 700; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+    }
+    /* 隐形实时流式输入载体（物理横屏时直接唤起系统键盘边打边上屏，彻底告别丑陋输入框！） */
+    #hidden-ime {
+      position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0;
+      font-size: 16px; border: none; outline: none; padding: 0;
+    }
+    .uu-kb-rot-ime {
+      padding: 6px 12px 8px; display: flex; gap: 8px; align-items: center;
+    }
+    .uu-kb-shortcuts {
+      padding: 8px 12px 10px;
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px;
+    }
+    .sc-btn {
+      height: 36px; border-radius: 8px; background: #2B2F3A; color: #F3F4F6;
+      font-size: 12px; font-weight: 500; white-space: nowrap;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .sc-btn:active { background: #2B72FF; color: #FFFFFF; }
+
+    .uu-pc-kb {
+      padding: 4px 8px 8px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .pc-row { display: flex; gap: 4px; }
+    .pc-cap {
+      height: 32px; border-radius: 6px; background: #2B2F3A; color: #F3F4F6;
+      font-size: 11px; font-weight: 500; white-space: nowrap;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .pc-cap:active, .pc-cap.on { background: #2B72FF; color: #FFFFFF; font-weight: 600; }
+
+    /* ==================== Alma 原生手机大字控制台 ==================== */
+    #term-view {
+      position: absolute; inset: 0; z-index: 28;
+      background: #0D0F14; display: flex; flex-direction: column; touch-action: auto;
+    }
+    .term-head {
+      flex-shrink: 0; height: 42px; padding: 0 10px;
+      background: #151821; border-bottom: 1px solid rgba(255,255,255,0.07);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .term-tabs { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; overflow-x: auto; }
+    .term-tab {
+      height: 28px; padding: 0 11px; border-radius: 8px;
+      background: rgba(255,255,255,0.06); color: #9CA3AF; font-size: 12px; font-weight: 500;
+      display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .term-tab.on { background: #2B72FF; color: #FFFFFF; font-weight: 600; }
+    .term-tab i { width: 6px; height: 6px; border-radius: 50%; background: #6B7280; }
+    .term-tab.on i { background: #FFFFFF; }
+    .term-tab i.wait { background: #22C55E; box-shadow: 0 0 8px #22C55E; }
+    .term-tab .tab-x { margin-left: 2px; opacity: 0.7; font-size: 13px; padding: 0 2px; }
+
+    .term-out {
+      flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+      padding: 10px 14px 16px; color: #E5E7EB; font-size: 14px; line-height: 1.56;
+      white-space: pre-wrap; word-break: break-word;
+      user-select: text; -webkit-user-select: text; overscroll-behavior: contain;
+    }
+    .ansi-b { font-weight: 600; color: #FFFFFF; }
+    .ansi-d { color: #6B7280; }
+    .ansi-red { color: #F87171; }
+    .ansi-grn { color: #4ADE80; }
+    .ansi-blu { color: #60A5FA; }
+    .ansi-mag { color: #C084FC; }
+    .ansi-cyn { color: #38BDF8; }
+    .ansi-gry { color: #9CA3AF; }
+
+    .term-approval {
+      flex-shrink: 0; margin: 0 10px 8px; padding: 10px 12px; border-radius: 13px;
+      background: #181C26; border: 1px solid rgba(43,114,255,0.45);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .term-app-head {
+      display: flex; align-items: center; gap: 7px; font-size: 12px; color: #E5E7EB;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+    }
+    .term-app-head i { width: 7px; height: 7px; border-radius: 50%; background: #22C55E; flex-shrink: 0; }
+    .term-app-btns { display: flex; gap: 7px; flex-wrap: wrap; }
+    .term-act-btn {
+      height: 36px; padding: 0 15px; border-radius: 9px;
+      background: rgba(255,255,255,0.10); color: #FFFFFF; font-size: 13px; font-weight: 600;
+    }
+    .term-act-btn.pri { background: #2B72FF; color: #FFFFFF; }
+
+    .term-foot {
+      flex-shrink: 0; background: #141720; border-top: 1px solid rgba(255,255,255,0.07);
+      padding: 6px 10px 8px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .term-quick { display: flex; align-items: center; gap: 6px; overflow-x: auto; }
+    .term-qbtn {
+      height: 28px; padding: 0 10px; border-radius: 7px; background: #232734;
+      color: #D1D5DB; font-size: 12px; white-space: nowrap; flex-shrink: 0;
+    }
+    .term-qbtn:active { background: #2B72FF; color: #FFFFFF; }
+    .term-in-row { display: flex; align-items: center; gap: 7px; }
+    .term-inp {
+      flex: 1; height: 36px; border-radius: 9px; background: #0B0D12;
+      border: 1px solid rgba(255,255,255,0.12); padding: 0 12px;
+      color: #FFFFFF; font-size: 13px; outline: none;
+      user-select: text; -webkit-user-select: text;
+    }
+    .term-send {
+      height: 36px; padding: 0 16px; border-radius: 9px;
+      background: #2B72FF; color: #FFFFFF; font-size: 13px; font-weight: 600;
+    }
+
+    /* 悬浮轻提示（UU 同款深蓝胶囊提示） */
+    #toast {
+      position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 99;
+      padding: 8px 18px; border-radius: 12px;
+      background: rgba(16, 20, 30, 0.92); border: 1px solid rgba(255,255,255,0.12);
+      color: #FFFFFF; font-size: 13px; font-weight: 600; white-space: nowrap;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.45); pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 1. 配对验证页 ==================== -->
+  <div id="screen-auth" class="hidden">
+    <div class="auth-card">
+      <div style="font-size:20px;font-weight:700;" id="auth-host-name">C28</div>
+      <div style="font-size:13px;color:#64748B;margin-top:-8px;">输入电脑端 6 位连接码</div>
+      <input id="pin-field" class="pin-input mono" type="tel" inputmode="numeric" maxlength="6" placeholder="••••••"
+             oninput="if(this.value.trim().length===6) submitPin()"
+             onkeydown="if(event.key==='Enter') submitPin()" />
+      <button class="uu-primary-btn" onclick="submitPin()">连接电脑</button>
+      <div id="auth-err" class="auth-err"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. UU 同款设备详情主页 ==================== -->
+  <div id="screen-lobby" class="hidden">
+    <div class="lobby-wrap">
+      <div class="lobby-topbar">
+        <div class="lobby-title-row">
+          <span class="online-pill"><i></i><span id="lobby-badge-txt">在线</span></span>
+          <span id="lobby-host" class="lobby-devname">C28</span>
+        </div>
+      </div>
+
+      <div id="https-banner" class="https-tip hidden">
+        <span>切换 HTTPS 开启 4K 硬件加速与全屏</span>
+        <a id="https-jump">立即切换</a>
+      </div>
+
+      <div class="hero-card">
+        <div class="hero-preview" onclick="enterRemoteDesktop(false, '0', false)">
+          <!-- Windows 11 Bloom 矢量壁纸质感背景 -->
+          <svg class="bloom" viewBox="0 0 600 320" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="bgG" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#C8DCF6"/><stop offset="100%" stop-color="#87B5EE"/>
+              </linearGradient>
+              <linearGradient id="p1" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#3B82F6"/><stop offset="55%" stop-color="#1D4ED8"/><stop offset="100%" stop-color="#0F2976"/>
+              </linearGradient>
+              <linearGradient id="p2" x1="1" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#60A5FA"/><stop offset="60%" stop-color="#2563EB"/><stop offset="100%" stop-color="#1E3A8A"/>
+              </linearGradient>
+              <linearGradient id="p3" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0%" stop-color="#1E40AF"/><stop offset="65%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#93C5FD"/>
+              </linearGradient>
+            </defs>
+            <rect width="600" height="320" fill="url(#bgG)"/>
+            <ellipse cx="300" cy="295" rx="260" ry="45" fill="#1E293B" opacity="0.22"/>
+            <path d="M180,250 C120,180 155,70 255,58 C345,48 415,115 390,205 C370,275 235,295 180,250 Z" fill="url(#p1)"/>
+            <path d="M225,265 C155,215 185,95 285,75 C385,55 465,125 430,215 C398,288 280,295 225,265 Z" fill="url(#p2)" opacity="0.92"/>
+            <path d="M250,235 C205,180 230,105 315,96 C395,88 440,155 400,220 C365,275 285,272 250,235 Z" fill="url(#p3)" opacity="0.88"/>
+            <path d="M285,220 C255,182 272,128 328,122 C382,118 405,168 372,212 C345,248 305,245 285,220 Z" fill="#60A5FA" opacity="0.55"/>
+          </svg>
+          <div class="hero-grad"></div>
+          <div class="hero-enter">
+            <span>进入桌面</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+
+        <div class="hero-actions">
+          <button class="hero-act" onclick="toggleLobbyPanel('clipboard')">
+            <svg viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+            <span>剪贴板</span>
+          </button>
+          <button class="hero-act" onclick="enterRemoteDesktop(true, '0', false)">
+            <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="15" rx="2"/><polygon points="10 9 15 11.5 10 14 10 9" fill="#334155"/></svg>
+            <span>观看模式</span>
+          </button>
+          <button class="hero-act" onclick="enterRemoteDesktop(false, '0', true)">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><polyline points="7 9 10 12 7 15"/><line x1="12" y1="15" x2="17" y2="15"/></svg>
+            <span>终端</span>
+          </button>
+          <button class="hero-act" onclick="toggleLobbyPanel('more')">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>更多</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="lobby-clipboard" class="lobby-panel hidden">
+        <textarea id="lobby-clip-box" class="lobby-input" style="height:74px;resize:none;" placeholder="输入或粘贴文字同步到电脑剪贴板..."></textarea>
+        <div class="lobby-btn-row">
+          <button class="l-btn" onclick="pullClipboard()">读取电脑剪贴板</button>
+          <button class="l-btn pri" onclick="pushClipboard()">发送到电脑</button>
+        </div>
+      </div>
+
+      <div id="lobby-more" class="lobby-panel hidden">
+        <div class="lobby-btn-row">
+          <button class="l-btn" onclick="lobbyPower(0)">锁定电脑</button>
+          <button class="l-btn" onclick="lobbyPower(1)">重启</button>
+          <button class="l-btn danger" onclick="lobbyPower(2)">关机</button>
+        </div>
+        <a id="lobby-ca-link" class="l-btn" href="/RemoteDeck-CA.crt">安装受信任证书（消除浏览器警告栏）</a>
+      </div>
+
+      <div id="lobby-quick-sec">
+        <div class="lobby-sec-hdr" style="margin-bottom:8px;">
+          <span>快速启动</span>
+          <button style="font-size:12px;color:#2B72FF;font-weight:600;" onclick="loadLobbyWindows()">刷新窗口</button>
+        </div>
+        <div id="lobby-win-list" class="quick-apps">
+          <div style="font-size:12px;color:#94A3B8;margin:auto;">点击进入桌面或选择单个运行中应用</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. UU 同款横屏沉浸远控视图 ==================== -->
+  <div id="screen-stream" class="hidden">
+    <div class="stream-main">
+      <div id="viewport" class="viewport" oncontextmenu="event.preventDefault()">
+        <canvas id="video-canvas"></canvas>
+
+        <!-- 纯白高对比度 Windows 鼠标指针 -->
+        <div id="remote-cursor" class="hidden">
+          <svg width="22" height="22" viewBox="0 0 24 24">
+            <path d="M2 1.5L18.2 10.2L10.9 12.3L14.5 19.8L11.6 21.1L8.1 13.6L2 18.5Z"
+                  fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div id="tap-ripple"></div>
+
+        <!-- UU 同款右侧贴边半圆鼠标呼出球 -->
+        <button id="vm-edge-tab" onclick="toggleVirtualMouse(true)" title="打开悬浮虚拟鼠标">
+          <svg width="17" height="22" viewBox="0 0 18 24" fill="none">
+            <rect x="2" y="2" width="14" height="20" rx="7" fill="#FFFFFF"/>
+            <rect x="7.6" y="5" width="2.8" height="5.5" rx="1.4" fill="#181B22"/>
+          </svg>
+        </button>
+
+        <!-- UU 同款冰雾蓝悬浮虚拟鼠标（下半掌托握持移动鼠标+指针，左上左键、右上右键、滚轮滚屏） -->
+        <div id="vm-wrap" class="hidden">
+          <div class="vm-shell">
+            <div class="vm-top-row">
+              <div id="vm-left" class="vm-btn-l"></div>
+              <div id="vm-right" class="vm-btn-r"></div>
+              <div id="vm-wheel" class="vm-wheel-cap">
+                <span class="vm-tri-up"></span>
+                <span class="vm-tri-dn"></span>
+              </div>
+            </div>
+            <div id="vm-mid" class="vm-mid-grip" title="点按锁定左键拖拽 / 按住微调鼠标偏移">
+              <i></i><i></i>
+            </div>
+            <div id="vm-palm" class="vm-palm-pad"></div>
+          </div>
+          <button class="vm-close-x" onclick="toggleVirtualMouse(false)">×</button>
+        </div>
+
+        <!-- 右上角极简无框帧率水印 -->
+        <div class="hud-top">
+          <span id="hud-reconn" class="hud-chip hidden" style="background:#EF4444;">重连中...</span>
+          <button id="hud-zoom" class="hud-chip hidden" onclick="resetZoom()">1:1 还原</button>
+          <span id="hud-fps" class="hud-fps-txt mono">FPS: 60</span>
+        </div>
+
+        <!-- Alma 原生大字控制台 -->
+        <div id="term-view" class="hidden">
+          <div class="term-head">
+            <div id="term-tabs" class="term-tabs no-scroll"></div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <button class="term-qbtn" onclick="cycleTermFontSize()">字号</button>
+              <button class="term-send" style="height:28px;padding:0 12px;font-size:12px;" onclick="toggleTerminal(false)">返回桌面</button>
+            </div>
+          </div>
+          <div id="term-out" class="term-out mono"></div>
+          <div id="term-approval" class="term-approval hidden">
+            <div class="term-app-head"><i></i><span id="term-app-snippet" class="mono">等待确认</span></div>
+            <div id="term-app-btns" class="term-app-btns"></div>
+          </div>
+          <div class="term-foot">
+            <div class="term-quick no-scroll">
+              <button class="term-qbtn" onpointerdown="event.preventDefault();sendTermRaw('\x03')">Ctrl+C 中断</button>
+              <button class="term-qbtn" onpointerdown="event.preventDefault();sendTermRaw('\t')">Tab 补全</button>
+              <button class="term-qbtn" onpointerdown="event.preventDefault();sendTermRaw('\x1b[A')">↑ 上条</button>
+              <button class="term-qbtn" onpointerdown="event.preventDefault();sendTermRaw('\x1b[B')">↓ 下条</button>
+              <button class="term-qbtn" onpointerdown="event.preventDefault();pasteToTerminal()">粘贴</button>
+              <button class="term-qbtn" onpointerdown="event.preventDefault();clearActiveTerminal()">清屏</button>
+            </div>
+            <div class="term-in-row">
+              <input id="term-input" class="term-inp mono" enterkeyhint="send"
+                     autocomplete="off" autocapitalize="off" spellcheck="false"
+                     placeholder="输入命令或语音输入..."
+                     onkeydown="onTermInputKey(event)" />
+              <button class="term-send" onpointerdown="event.preventDefault();submitTermCommand()">执行</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- UU 同款右侧「操作」磨砂抽屉 -->
+        <div id="drawer-mask" class="drawer-mask hidden" onclick="closeMenu()"></div>
+        <div id="menu-sheet" class="uu-drawer hidden">
+          <div class="top-tiles no-scroll">
+            <button class="uu-tile exit" onclick="disconnectStream()">
+              <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <span>退出远控</span>
+            </button>
+            <button id="tile-rot" class="uu-tile" onclick="cycleScreenRotation()">
+              <svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M9 3l-3 3 3 3"/></svg>
+              <span id="tile-rot-txt">旋转屏幕</span>
+            </button>
+            <button id="tile-audio" class="uu-tile on" onclick="togglePhoneAudio()">
+              <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>
+              <span>声音</span>
+            </button>
+            <button id="tile-viewonly" class="uu-tile" onclick="toggleViewOnly()">
+              <svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>仅观看</span>
+            </button>
+          </div>
+
+          <div class="uu-sec-title"><span>操作模式</span></div>
+          <div class="uu-mode-card">
+            <div class="uu-mode-tabs">
+              <button id="tab-mode-touch" class="uu-mode-tab on" onclick="setControlMode('touch')">屏幕触控</button>
+              <button id="tab-mode-pointer" class="uu-mode-tab" onclick="setControlMode('pointer')">鼠标指针</button>
+            </div>
+            <div class="uu-mode-body">
+              <div class="uu-switch-row" onclick="toggleVirtualMouse()">
+                <div class="uu-sw-txt">
+                  <strong>悬浮虚拟鼠标</strong>
+                  <span>握住鼠标下半部移动指针，支持左右键与滚轮</span>
+                </div>
+                <button id="sw-vm" class="uu-switch"></button>
+              </div>
+              <div class="uu-switch-row" onclick="togglePrivacy()">
+                <div class="uu-sw-txt">
+                  <strong>被控端防窥黑屏</strong>
+                  <span>关闭电脑显示器画面保护隐私</span>
+                </div>
+                <button id="sw-priv" class="uu-switch"></button>
+              </div>
+              <div class="uu-switch-row" onclick="toggleHostMute()">
+                <div class="uu-sw-txt">
+                  <strong>被控端音箱静音</strong>
+                  <span>仅在手机端播放声音</span>
+                </div>
+                <button id="sw-mute" class="uu-switch"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="uu-sec-title"><span>清晰度</span></div>
+          <div class="uu-seg">
+            <button id="res-4k" class="on" onclick="applyResolution(3840, 2160)">原画 4K</button>
+            <button id="res-2k" onclick="applyResolution(2560, 1440)">超清 2K</button>
+            <button id="res-1080" onclick="applyResolution(1920, 1080)">流畅 1080P</button>
+          </div>
+
+          <div class="uu-sec-title">
+            <span>画面与窗口</span>
+            <button style="color:#60A5FA;font-size:12px;" onclick="requestWindows()">刷新</button>
+          </div>
+          <div id="disp-strip" class="win-pills no-scroll hidden"></div>
+          <div id="win-strip" class="win-pills no-scroll"></div>
+
+          <div class="drawer-grid">
+            <button class="d-btn" onclick="pullClipboardToPhone()">读剪贴板</button>
+            <button class="d-btn" onclick="pushPhoneClipboard()">发剪贴板</button>
+            <button class="d-btn" onclick="sendCombo([0xE0,0xE1,0x29]);closeMenu()">任务管理</button>
+            <button class="d-btn" onclick="streamPower(0)">锁屏</button>
+            <button class="d-btn" onclick="streamPower(1)">重启</button>
+            <button class="d-btn danger" onclick="streamPower(2)">关机</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- UU 同款右侧固定竖向工具栏：操作 · 键盘 · 显示桌面 · 所有窗口 · 终端 -->
+      <aside class="uu-sidebar">
+        <button id="dock-menu" class="uu-side-btn" onclick="toggleMenu()">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="5" rx="2.5"/><circle cx="8" cy="7.5" r="1.3" fill="currentColor"/><rect x="3" y="14" width="18" height="5" rx="2.5"/><circle cx="16" cy="16.5" r="1.3" fill="currentColor"/></svg>
+          <span>操作</span>
+        </button>
+        <button id="dock-kb" class="uu-side-btn" onclick="toggleKeyboard()">
+          <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12.5h.01M10 12.5h.01M14 12.5h.01M18 12.5h.01M8 16h8"/></svg>
+          <span>键盘</span>
+        </button>
+        <button class="uu-side-btn" onclick="showRemoteDesktop()">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="17" x2="12" y2="20"/></svg>
+          <span>显示<br/>桌面</span>
+        </button>
+        <button class="uu-side-btn" onclick="showAllRemoteWindows()">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></svg>
+          <span>所有<br/>窗口</span>
+        </button>
+        <button id="dock-term" class="uu-side-btn" onclick="toggleTerminal()">
+          <span id="term-dot" class="side-dot hidden"></span>
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><polyline points="7 9 10 12 7 15"/><line x1="12" y1="15" x2="17" y2="15"/></svg>
+          <span>终端</span>
+        </button>
+      </aside>
+    </div>
+
+    <!-- UU 同款三合一键盘栏（输入法 | 快捷键 | 电脑键盘 ⊗） -->
+    <div id="kb-bar" class="uu-kb-bar hidden">
+      <div class="uu-kb-tabs">
+        <button id="kbt-ime" class="uu-kb-tab on" onclick="switchKbTab('ime')">输入法</button>
+        <button id="kbt-sc"  class="uu-kb-tab" onclick="switchKbTab('sc')">快捷键</button>
+        <button id="kbt-pc"  class="uu-kb-tab" onclick="switchKbTab('pc')">电脑键盘</button>
+        <button class="uu-kb-close" onclick="closeKeyboard()">×</button>
+      </div>
+      <!-- 竖屏旋转锁定时的轻量内联输入行（避免手机系统竖屏键盘横切画面） -->
+      <div id="kb-rot-ime" class="uu-kb-rot-ime hidden">
+        <input id="rot-ime-inp" class="term-inp" enterkeyhint="send" placeholder="输入中文或语音后点发送..."
+               onkeydown="if(!event.isComposing && event.key==='Enter'){event.preventDefault();sendRotIme(true);}" />
+        <button class="term-send" onpointerdown="event.preventDefault();sendRotIme(false)">发送</button>
+        <button class="sc-btn" style="padding:0 12px;" onpointerdown="event.preventDefault();tapHidWithMods(0x2A)">⌫</button>
+        <button class="sc-btn" style="padding:0 12px;" onpointerdown="event.preventDefault();tapHidWithMods(0x28)">回车</button>
+      </div>
+      <div id="kb-sc-panel" class="uu-kb-shortcuts hidden"></div>
+      <div id="kb-pc-panel" class="uu-pc-kb hidden"></div>
+    </div>
+    <textarea id="hidden-ime" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+
+  <script>
+    const state = {
+      info: null, ws: null, connected: false, inStreamView: false, manualExit: false, reconnTimer: null,
+      viewOnly: false, phoneAudio: true, hostMuted: false, privacyOn: false,
+      // 手机远控默认强制横屏（orientPref: 'landscape' | 'landscape-rev' | 'portrait'；实际生效 CSS 旋转角度 rotDeg: 0 | 90 | -90）
+      orientPref: 'landscape',
+      rotDeg: 0,
+      // 操作模式：'touch'（屏幕触控） | 'pointer'（鼠标指针）；vmOpen 控制 UU 冰雾蓝虚拟鼠标显隐
+      mode: 'touch',
+      vmOpen: false,
+      vmOffX: 14, vmOffY: 10, vmDragLock: false,
+      kbOpen: false, kbTab: 'ime',
+      mods: { ctrl: false, shift: false, alt: false, win: false },
+      displays: [], activeDisplay: 1, windows: [], activeWindow: '0',
+      prefW: 3840, prefH: 2160, prefFps: 60,
+      decoder: null, codecStr: 'avc1.640034', waitingForKey: true, pendingFrame: null,
+      videoW: 3840, videoH: 2160, fpsCount: 0, lastFpsTs: performance.now(), fpsVal: 60, rttMs: 0,
+      zoom: 1.0, panX: 0, panY: 0, hasFrame: false, needsRedraw: false,
+      curVis: true, curX: 32768, curY: 32768, lastLocalInputTs: 0,
+      inertiaVx: 0, inertiaVy: 0,
+      audioCtx: null, audioNextTime: 0,
+      // Alma 原生终端
+      termOpen: false, termSessions: [], activeTermId: '', termBuffers: {}, termFontPx: 14, termUnreadAlert: false,
+      // Alma Zero-Knowledge AES-256-GCM E2EE
+      e2ee: {
+        enabled: false, room: '', cryptoKey: null, salt: new Uint8Array(3),
+        txSeq: 0, rxHighest: 0, txChain: Promise.resolve(), rxChain: Promise.resolve()
+      }
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const utf8Enc = new TextEncoder();
+    const utf8Dec = new TextDecoder();
+
+    function toast(msg, ms) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), ms || 1600);
+    }
+
+    // ==================== 精确自适应横屏引擎（自动全屏横屏，物理横屏零二次旋转，竖屏锁定时精准视觉旋转） ====================
+    function syncStreamViewport() {
+      const stage = $('screen-stream');
+      if (!state.inStreamView) {
+        state.rotDeg = 0;
+        stage.style.transform = 'none';
+        return;
+      }
+      const vv = window.visualViewport;
+      const vw = Math.round(vv ? vv.width : window.innerWidth);
+      const vh = Math.round(vv ? vv.height : window.innerHeight);
+      const ox = Math.round(vv ? vv.offsetLeft : 0);
+      const oy = Math.round(vv ? vv.offsetTop : 0);
+
+      // 如果手机本身已经横置（vw >= vh）或者用户显式切到了竖屏模式，直接 1:1 原生铺满，绝不二次旋转！
+      if (vw >= vh || state.orientPref === 'portrait') {
+        state.rotDeg = 0;
+        stage.style.left = ox + 'px';
+        stage.style.top = oy + 'px';
+        stage.style.width = vw + 'px';
+        stage.style.height = vh + 'px';
+        stage.style.transform = 'none';
+      } else {
+        // 手机系统开启了竖屏方向锁定时，用精确像素级 CSS 90° 横屏铺满整个可视区域！
+        state.rotDeg = (state.orientPref === 'landscape-rev') ? -90 : 90;
+        stage.style.width = vh + 'px';
+        stage.style.height = vw + 'px';
+        stage.style.left = Math.round(ox + vw * 0.5 - vh * 0.5) + 'px';
+        stage.style.top = Math.round(oy + vh * 0.5 - vw * 0.5) + 'px';
+        stage.style.transform = `rotate(${state.rotDeg}deg)`;
+      }
+      state.needsRedraw = true;
+      updateCursorAndVirtualMouseDOM();
+    }
+
+    window.addEventListener('resize', syncStreamViewport);
+    window.addEventListener('orientationchange', () => setTimeout(syncStreamViewport, 80));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncStreamViewport);
+      window.visualViewport.addEventListener('scroll', syncStreamViewport);
+    }
+
+    async function requestImmersiveLandscape() {
+      state.orientPref = 'landscape';
+      try {
+        const root = document.documentElement;
+        if (!document.fullscreenElement) {
+          if (root.requestFullscreen) await root.requestFullscreen({ navigationUI: 'hide' });
+          else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+        }
+      } catch (_) {}
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape');
+        }
+      } catch (_) {}
+      syncStreamViewport();
+    }
+
+    function cycleScreenRotation() {
+      if (state.orientPref === 'landscape') {
+        const vw = window.innerWidth, vh = window.innerHeight;
+        if (vh > vw) {
+          state.orientPref = 'landscape-rev';
+          toast('已切换反向横屏');
+        } else {
+          state.orientPref = 'portrait';
+          try { screen.orientation?.lock?.('portrait').catch(() => {}); } catch (_) {}
+          toast('已切换竖屏');
+        }
+      } else if (state.orientPref === 'landscape-rev') {
+        state.orientPref = 'portrait';
+        toast('已切换竖屏');
+      } else {
+        state.orientPref = 'landscape';
+        try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch (_) {}
+        toast('已切换横屏');
+      }
+      resetZoom();
+      syncStreamViewport();
+      closeMenu();
+    }
+
+    // 统一处理 0° / +90° / -90° 坐标与手势增量换算
+    function clientToVpLocal(clientX, clientY) {
+      const r = $('viewport').getBoundingClientRect();
+      if (state.rotDeg === 90) {
+        return { x: clientY - r.top, y: r.right - clientX, w: r.height, h: r.width };
+      }
+      if (state.rotDeg === -90) {
+        return { x: r.bottom - clientY, y: clientX - r.left, w: r.height, h: r.width };
+      }
+      return { x: clientX - r.left, y: clientY - r.top, w: r.width, h: r.height };
+    }
+
+    function clientDeltaToVpDelta(dx, dy) {
+      if (state.rotDeg === 90) return { dx: dy, dy: -dx };
+      if (state.rotDeg === -90) return { dx: -dy, dy: dx };
+      return { dx, dy };
+    }
+
+    // ==================== Alma Zero-Knowledge AES-256-GCM 端到端加密 ====================
+    function decodeBase64Url(s) {
+      const b64 = s.replace(/-/g, '+').replace(/_/g, '/');
+      const pad = b64.length % 4 ? '='.repeat(4 - (b64.length % 4)) : '';
+      const bin = atob(b64 + pad);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    async function tryInitE2EEFromURL() {
+      const qs = new URLSearchParams(location.search);
+      const room = (qs.get('room') || '').trim().toLowerCase();
+      if (!/^[0-9a-f]{16,64}$/.test(room)) return false;
+
+      const hashParams = new URLSearchParams(location.hash.replace(/^#/, ''));
+      let keyStr = (hashParams.get('key') || hashParams.get('k') || '').trim();
+      const storageKey = 'rd_e2ee_key_' + room;
+      if (keyStr) {
+        try { sessionStorage.setItem(storageKey, keyStr); } catch (_) {}
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+      } else {
+        try { keyStr = sessionStorage.getItem(storageKey) || ''; } catch (_) {}
+      }
+      if (!keyStr || !window.crypto || !window.crypto.subtle) return false;
+      const rawKey = decodeBase64Url(keyStr);
+      if (rawKey.length !== 32) return false;
+      const cryptoKey = await crypto.subtle.importKey('raw', rawKey, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+      state.e2ee.enabled = true;
+      state.e2ee.room = room;
+      state.e2ee.cryptoKey = cryptoKey;
+      crypto.getRandomValues(state.e2ee.salt);
+      return true;
+    }
+
+    async function e2eeSealFrame(innerType, payloadBytes) {
+      state.e2ee.txSeq += 1;
+      const seq = state.e2ee.txSeq;
+      const nonce = new Uint8Array(12);
+      nonce[0] = 0x02;
+      nonce.set(state.e2ee.salt, 1);
+      const dv = new DataView(nonce.buffer);
+      dv.setUint32(4, Math.floor(seq / 4294967296), false);
+      dv.setUint32(8, seq >>> 0, false);
+
+      const plain = new Uint8Array(1 + payloadBytes.length);
+      plain[0] = innerType;
+      plain.set(payloadBytes, 1);
+
+      const ctBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, state.e2ee.cryptoKey, plain);
+      const ct = new Uint8Array(ctBuf);
+      const wire = new Uint8Array(1 + 12 + ct.length);
+      wire[0] = 0xEE;
+      wire.set(nonce, 1);
+      wire.set(ct, 13);
+      return wire;
+    }
+
+    async function e2eeOpenFrame(arrayBuf) {
+      const wire = new Uint8Array(arrayBuf);
+      if (wire.length < 30 || wire[0] !== 0xEE) return null;
+      const nonce = wire.subarray(1, 13);
+      if (nonce[0] !== 0x01) return null;
+      const dv = new DataView(wire.buffer, wire.byteOffset + 1, 12);
+      const seq = dv.getUint32(4, false) * 4294967296 + dv.getUint32(8, false);
+
+      const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce }, state.e2ee.cryptoKey, wire.subarray(13));
+      const plain = new Uint8Array(plainBuf);
+      if (plain.length < 1) return null;
+
+      if (seq === 1) state.e2ee.rxHighest = 1;
+      else if (state.e2ee.rxHighest > 64 && seq + 64 < state.e2ee.rxHighest) return null;
+      else if (seq > state.e2ee.rxHighest) state.e2ee.rxHighest = seq;
+
+      return { innerType: plain[0], payload: plain.subarray(1) };
+    }
+
+    async function boot() {
+      initShortcutsAndPcGrid();
+      initHiddenLiveIme();
+      try {
+        if (await tryInitE2EEFromURL()) {
+          $('lobby-badge-txt').textContent = '加密在线';
+          $('lobby-ca-link').classList.add('hidden');
+          $('lobby-quick-sec').classList.add('hidden');
+          showScreen('lobby');
+          return;
+        }
+      } catch (_) {}
+
+      try {
+        const res = await fetch('/api/info');
+        state.info = await res.json();
+        const hn = state.info.hostname || 'C28';
+        $('auth-host-name').textContent = hn;
+        $('lobby-host').textContent = hn;
+        state.displays = state.info.displays || [];
+        state.activeDisplay = state.info.activeDisplay || 1;
+        state.windows = state.info.windows || [];
+        state.activeWindow = state.info.activeWindow || '0';
+        state.hostMuted = !!state.info.hostMuted;
+        state.privacyOn = !!state.info.privacyOn;
+        if (state.info.codec) state.codecStr = state.info.codec;
+        if (Array.isArray(state.info.termSessions)) syncTermSessionMetaList(state.info.termSessions);
+
+        if (!window.isSecureContext && state.info.httpsUrl) {
+          $('https-banner').classList.remove('hidden');
+          $('https-jump').href = state.info.httpsUrl;
+        }
+        if (state.info.authenticated) {
+          showScreen('lobby');
+          renderLobbyWindows();
+        } else {
+          showScreen('auth');
+          setTimeout(() => $('pin-field').focus(), 80);
+        }
+      } catch (_) { toast('无法连接电脑服务'); }
+    }
+
+    function showScreen(name) {
+      ['auth', 'lobby', 'stream'].forEach(s => $('screen-' + s).classList.toggle('hidden', s !== name));
+      $('meta-theme').setAttribute('content', name === 'stream' ? '#000000' : '#F3F5F9');
+    }
+
+    async function submitPin() {
+      const pin = $('pin-field').value.trim();
+      $('auth-err').textContent = '';
+      if (pin.length < 4) return;
+      const res = await fetch('/api/auth', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin, trust: true })
+      });
+      if (res.ok) { showScreen('lobby'); loadLobbyWindows(); }
+      else { const j = await res.json().catch(() => ({})); $('auth-err').textContent = j.error || '连接码错误'; }
+    }
+
+    function toggleLobbyPanel(name) {
+      ['clipboard', 'more'].forEach(p => {
+        const el = $('lobby-' + p);
+        if (p === name) el.classList.toggle('hidden');
+        else el.classList.add('hidden');
+      });
+    }
+
+    function renderLobbyWindows() {
+      const box = $('lobby-win-list');
+      if (!state.windows || !state.windows.length) {
+        box.innerHTML = '<div style="font-size:12px;color:#94A3B8;margin:auto;">当前无独立应用窗口，点击上方「进入桌面」操控全屏</div>';
+        return;
+      }
+      box.innerHTML = state.windows.slice(0, 8).map(w => `
+        <button class="app-row" onclick="enterRemoteDesktop(false, '${w.hwnd}', false)">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:10px;">${escapeHtml(w.title)}</span>
+          <span style="color:#2B72FF;font-size:12px;font-weight:600;flex-shrink:0;">启动 ›</span>
+        </button>`).join('');
+    }
+
+    async function loadLobbyWindows() {
+      if (state.e2ee.enabled) return;
+      const res = await fetch('/api/windows').catch(() => null);
+      if (!res || !res.ok) return;
+      const data = await res.json();
+      state.windows = data.windows || [];
+      renderLobbyWindows();
+    }
+
+    async function pullClipboard() {
+      const res = await fetch('/api/clipboard');
+      if (!res.ok) return;
+      const d = await res.json();
+      $('lobby-clip-box').value = d.text || '';
+      toast('已读取电脑剪贴板');
+    }
+
+    async function pushClipboard() {
+      const text = $('lobby-clip-box').value;
+      if (!text) return;
+      await fetch('/api/clipboard', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+      toast('已发送到电脑');
+    }
+
+    function lobbyPower(action) {
+      if (action === 1 && !confirm('确认重启电脑？')) return;
+      if (action === 2 && !confirm('确认关闭电脑？')) return;
+      enterRemoteDesktop(true, '0', false, () => { sendJSON({ type: 'power', action }); });
+    }
+
+    function streamPower(action) {
+      if (action === 1 && !confirm('确认重启电脑？')) return;
+      if (action === 2 && !confirm('确认关闭电脑？')) return;
+      sendJSON({ type: 'power', action });
+      closeMenu();
+    }
+
+    // ==================== 远程音频 ====================
+    function unlockAudioContext() {
+      if (!state.phoneAudio) return;
+      if (!state.audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) state.audioCtx = new AC({ latencyHint: 'interactive' });
+      }
+      if (state.audioCtx && state.audioCtx.state === 'suspended') {
+        state.audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function handleAudioPacket(buf) {
+      if (!state.phoneAudio || !state.audioCtx || state.audioCtx.state !== 'running' || buf.length < 9) return;
+      const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+      const sr = dv.getUint16(1, true) || 24000;
+      const ch = buf[3] || 2;
+      const frames = Math.floor((buf.length - 5) / (ch * 2));
+      if (frames <= 0) return;
+
+      const audioBuf = state.audioCtx.createBuffer(ch, frames, sr);
+      for (let c = 0; c < ch; c++) {
+        const out = audioBuf.getChannelData(c);
+        for (let i = 0; i < frames; i++) out[i] = dv.getInt16(5 + (i * ch + c) * 2, true) / 32768.0;
+      }
+      const src = state.audioCtx.createBufferSource();
+      src.buffer = audioBuf;
+      src.connect(state.audioCtx.destination);
+      const now = state.audioCtx.currentTime;
+      if (state.audioNextTime < now + 0.005 || state.audioNextTime > now + 0.09) state.audioNextTime = now + 0.032;
+      src.start(state.audioNextTime);
+      state.audioNextTime += audioBuf.duration;
+    }
+
+    // ==================== 原生 4K Retina WebCodecs 硬解渲染（绝不偷偷降级 1080P！） ====================
+    const canvas = $('video-canvas');
+    const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
+    const frameBuf = document.createElement('canvas');
+    const frameBufCtx = frameBuf.getContext('2d', { alpha: false });
+
+    function ensureDecoder(codecStr) {
+      if (!('VideoDecoder' in window)) return false;
+      if (state.decoder && state.decoder.state === 'configured' && state.codecStr === codecStr) return true;
+      closeDecoder();
+      state.codecStr = codecStr || 'avc1.640034';
+      state.waitingForKey = true;
+      state.decoder = new VideoDecoder({
+        output(frame) {
+          if (state.pendingFrame) state.pendingFrame.close();
+          state.pendingFrame = frame;
+          state.videoW = frame.displayWidth || frame.codedWidth || 1920;
+          state.videoH = frame.displayHeight || frame.codedHeight || 1080;
+          state.fpsCount++;
+        },
+        error() {
+          state.waitingForKey = true;
+          closeDecoder();
+          sendJSON({ type: 'forceIdr' });
+        }
+      });
+      try {
+        state.decoder.configure({ codec: state.codecStr, optimizeForLatency: true, hardwareAcceleration: 'no-preference' });
+      } catch (_) {
+        try {
+          state.decoder.configure({ codec: 'avc1.640033', optimizeForLatency: true });
+        } catch (__) { return false; }
+      }
+      return true;
+    }
+
+    function closeDecoder() {
+      if (state.pendingFrame) { state.pendingFrame.close(); state.pendingFrame = null; }
+      if (state.decoder) { try { state.decoder.close(); } catch (_) {} state.decoder = null; }
+    }
+
+    function extractH264CodecFromAnnexB(bytes) {
+      for (let i = 0; i + 6 < bytes.length; i++) {
+        let sc = 0;
+        if (bytes[i] === 0 && bytes[i+1] === 0 && bytes[i+2] === 1) sc = 3;
+        else if (bytes[i] === 0 && bytes[i+1] === 0 && bytes[i+2] === 0 && bytes[i+3] === 1) sc = 4;
+        if (sc > 0 && (bytes[i + sc] & 0x1F) === 7 && i + sc + 3 < bytes.length) {
+          const hex = (v) => v.toString(16).padStart(2, '0');
+          return `avc1.${hex(bytes[i+sc+1])}${hex(bytes[i+sc+2])}${hex(bytes[i+sc+3])}`;
+        }
+      }
+      return null;
+    }
+
+    function calcVideoRect(cw, ch) {
+      const winAr = cw / Math.max(1, ch);
+      const vidAr = state.videoW / Math.max(1, state.videoH);
+      let w = cw, h = ch, x = 0, y = 0;
+      if (winAr > vidAr) { w = ch * vidAr; x = (cw - w) * 0.5; }
+      else { h = cw / vidAr; y = (ch - h) * 0.5; }
+      return { x, y, w, h };
+    }
+
+    // 同步绘制白色鼠标箭头 + UU 冰雾蓝虚拟鼠标（1:1 刚体耦合跟随！）
+    function updateCursorAndVirtualMouseDOM() {
+      const curEl = $('remote-cursor');
+      const vmEl = $('vm-wrap');
+      const tabEl = $('vm-edge-tab');
+      if (!state.inStreamView || state.termOpen) {
+        curEl.classList.add('hidden');
+        vmEl.classList.add('hidden');
+        tabEl.classList.add('hidden');
+        return;
+      }
+
+      const vp = $('viewport');
+      const vpW = vp.clientWidth || 1, vpH = vp.clientHeight || 1;
+      const base = calcVideoRect(vpW, vpH);
+      const vx = base.x + (state.curX / 65535) * base.w;
+      const vy = base.y + (state.curY / 65535) * base.h;
+      const sx = vx * state.zoom + state.panX;
+      const sy = vy * state.zoom + state.panY;
+
+      const showArrow = state.vmOpen || (state.mode === 'pointer') || ((performance.now() - state.lastLocalInputTs) < 900);
+      if (showArrow) {
+        curEl.classList.remove('hidden');
+        curEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
+      } else {
+        curEl.classList.add('hidden');
+      }
+
+      if (state.vmOpen && !state.viewOnly) {
+        tabEl.classList.add('hidden');
+        vmEl.classList.remove('hidden');
+        // 箭头尖端位于虚拟鼠标左上方 (-14px, -10px)，完全复刻 UU 远程；靠近右/下屏幕边缘时确保整个鼠标及 × 按钮完整可见！
+        const tx = Math.max(4, Math.min(Math.max(4, vpW - 154), sx + state.vmOffX));
+        const ty = Math.max(4, Math.min(Math.max(4, vpH - 142), sy + state.vmOffY));
+        vmEl.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0)`;
+      } else {
+        vmEl.classList.add('hidden');
+        tabEl.classList.toggle('hidden', state.viewOnly);
+      }
+    }
+
+    function drawZoomedFrameToCanvas(vp, dpr) {
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      const base = calcVideoRect(vp.clientWidth, vp.clientHeight);
+      const dx = (base.x * state.zoom + state.panX) * dpr;
+      const dy = (base.y * state.zoom + state.panY) * dpr;
+      const dw = (base.w * state.zoom) * dpr;
+      const dh = (base.h * state.zoom) * dpr;
+      ctx.drawImage(frameBuf, dx, dy, dw, dh);
+    }
+
+    function moveCursorByViewportCssDelta(dxCss, dyCss) {
+      if (state.viewOnly) return;
+      const vp = $('viewport');
+      const base = calcVideoRect(vp.clientWidth, vp.clientHeight);
+      const effW = Math.max(160, base.w * state.zoom);
+      const effH = Math.max(100, base.h * state.zoom);
+      state.curX = Math.max(0, Math.min(65535, state.curX + (dxCss / effW) * 65535));
+      state.curY = Math.max(0, Math.min(65535, state.curY + (dyCss / effH) * 65535));
+      state.curVis = true;
+      state.lastLocalInputTs = performance.now();
+      sendMouseAbs(Math.round(state.curX), Math.round(state.curY));
+      updateCursorAndVirtualMouseDOM();
+    }
+
+    function renderLoop() {
+      if (state.inStreamView && !state.termOpen) {
+        if (Math.hypot(state.inertiaVx, state.inertiaVy) >= 0.35) {
+          moveCursorByViewportCssDelta(state.inertiaVx, state.inertiaVy);
+          state.inertiaVx *= 0.88;
+          state.inertiaVy *= 0.88;
+        } else {
+          state.inertiaVx = 0; state.inertiaVy = 0;
+        }
+
+        const vp = $('viewport');
+        const dpr = Math.min(window.devicePixelRatio || 1, 3.5);
+        const tw = Math.max(2, Math.round(vp.clientWidth * dpr));
+        const th = Math.max(2, Math.round(vp.clientHeight * dpr));
+        if (canvas.width !== tw || canvas.height !== th) {
+          canvas.width = tw; canvas.height = th;
+          state.needsRedraw = true;
+        }
+
+        if (state.pendingFrame) {
+          const f = state.pendingFrame;
+          state.pendingFrame = null;
+          if (frameBuf.width !== state.videoW || frameBuf.height !== state.videoH) {
+            frameBuf.width = state.videoW; frameBuf.height = state.videoH;
+          }
+          frameBufCtx.drawImage(f, 0, 0, frameBuf.width, frameBuf.height);
+          f.close();
+          state.hasFrame = true;
+          state.needsRedraw = false;
+          drawZoomedFrameToCanvas(vp, dpr);
+        } else if (state.needsRedraw && state.hasFrame) {
+          state.needsRedraw = false;
+          drawZoomedFrameToCanvas(vp, dpr);
+        }
+
+        updateCursorAndVirtualMouseDOM();
+
+        const now = performance.now();
+        if (now - state.lastFpsTs >= 1000) {
+          const measured = Math.round(state.fpsCount * 1000 / (now - state.lastFpsTs));
+          state.fpsCount = 0; state.lastFpsTs = now;
+          const dispFps = measured > 0 ? measured : 60;
+          const rttPart = state.rttMs > 0 ? ` · ${Math.max(1, Math.round(state.rttMs))}ms` : '';
+          $('hud-fps').textContent = (state.e2ee.enabled ? 'E2EE · ' : '') + `FPS: ${dispFps}${rttPart}`;
+        }
+      }
+      requestAnimationFrame(renderLoop);
+    }
+    requestAnimationFrame(renderLoop);
+
+    function mapClientToNorm(clientX, clientY) {
+      const loc = clientToVpLocal(clientX, clientY);
+      const ux = (loc.x - state.panX) / state.zoom;
+      const uy = (loc.y - state.panY) / state.zoom;
+      const box = calcVideoRect(loc.w, loc.h);
+      const nx = Math.max(0, Math.min(1, (ux - box.x) / Math.max(1, box.w)));
+      const ny = Math.max(0, Math.min(1, (uy - box.y) / Math.max(1, box.h)));
+      return { x: Math.round(nx * 65535), y: Math.round(ny * 65535) };
+    }
+
+    // ==================== WebSocket 连接与进入横屏桌面 ====================
+    function enterRemoteDesktop(viewOnly, targetHwnd, startInTerminal, onOpenCb) {
+      unlockAudioContext();
+      state.viewOnly = !!viewOnly;
+      state.activeWindow = targetHwnd || '0';
+      state.inStreamView = true;
+      state.manualExit = false;
+      clearTimeout(state.reconnTimer);
+      showScreen('stream');
+      // 像网易 UU 远程一样，进入桌面立即自动全屏横屏！
+      requestImmersiveLandscape();
+      syncDrawerUI();
+      resetZoom();
+      toggleTerminal(!!startInTerminal);
+      openStreamSocket(onOpenCb);
+    }
+
+    function processBinaryFrame(buf) {
+      if (buf.length < 2) return;
+      if (buf[0] === 0x03 && buf.length >= 7) {
+        if ((performance.now() - state.lastLocalInputTs) > 260) {
+          const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+          state.curVis = buf[1] !== 0;
+          state.curX = dv.getUint16(3, true);
+          state.curY = dv.getUint16(5, true);
+        }
+        return;
+      }
+      if (buf[0] === 0x02) { handleAudioPacket(buf); return; }
+      if (buf[0] !== 0x01 || buf.length < 11 || state.termOpen) return;
+
+      const isKey = (buf[1] & 1) !== 0;
+      const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+      const tsUs = Number(dv.getBigUint64(2, true));
+      const nalu = buf.subarray(10);
+      if (isKey) { const pc = extractH264CodecFromAnnexB(nalu); if (pc) state.codecStr = pc; }
+      if (!ensureDecoder(state.codecStr)) return;
+      if (state.waitingForKey && !isKey) return;
+      state.waitingForKey = false;
+      if (state.decoder.decodeQueueSize > 3 && !isKey) {
+        state.waitingForKey = true;
+        sendJSON({ type: 'forceIdr' });
+        return;
+      }
+      try {
+        state.decoder.decode(new EncodedVideoChunk({ type: isKey ? 'key' : 'delta', timestamp: tsUs, data: nalu }));
+      } catch (_) { state.waitingForKey = true; sendJSON({ type: 'forceIdr' }); }
+    }
+
+    function openStreamSocket(onOpenCb) {
+      if (!state.inStreamView || state.manualExit) return;
+      if (state.ws) { try { state.ws.onclose = null; state.ws.close(); } catch (_) {} state.ws = null; }
+
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = state.e2ee.enabled
+        ? `${proto}//${location.host}/ws/e2ee?room=${encodeURIComponent(state.e2ee.room)}&role=client`
+        : `${proto}//${location.host}/ws/stream`;
+      const ws = new WebSocket(wsUrl);
+      ws.binaryType = 'arraybuffer';
+      state.ws = ws;
+      state.waitingForKey = true;
+
+      ws.onopen = () => {
+        state.connected = true;
+        $('hud-reconn').classList.add('hidden');
+        if (state.e2ee.enabled) {
+          state.e2ee.txSeq = 0; state.e2ee.rxHighest = 0;
+          crypto.getRandomValues(state.e2ee.salt);
+          state.e2ee.txChain = Promise.resolve();
+          state.e2ee.rxChain = Promise.resolve();
+          sendJSON({ type: 'e2eeHello' });
+        }
+        sendJSON({ type: 'clientAudio', enabled: state.phoneAudio });
+        if (state.termOpen) {
+          sendJSON({ type: 'clientVideo', enabled: false });
+          const g = calcOptimalTermGrid();
+          sendJSON({ type: 'termOpen', cols: g.cols, rows: g.rows });
+        } else {
+          sendJSON({ type: 'clientVideo', enabled: true });
+          pushReconfigure();
+          if (state.activeWindow && state.activeWindow !== '0') {
+            sendJSON({ type: 'switchWindow', hwnd: state.activeWindow });
+          }
+        }
+        if (onOpenCb) { const fn = onOpenCb; onOpenCb = null; fn(); }
+      };
+
+      ws.onmessage = (ev) => {
+        if (!state.e2ee.enabled) {
+          if (typeof ev.data === 'string') { handleServerJSON(JSON.parse(ev.data)); return; }
+          processBinaryFrame(new Uint8Array(ev.data));
+          return;
+        }
+        if (typeof ev.data === 'string') return;
+        const rawBuf = ev.data;
+        state.e2ee.rxChain = state.e2ee.rxChain.then(async () => {
+          const opened = await e2eeOpenFrame(rawBuf);
+          if (!opened) return;
+          if (opened.innerType === 0x01) handleServerJSON(JSON.parse(utf8Dec.decode(opened.payload)));
+          else if (opened.innerType === 0x02) processBinaryFrame(opened.payload);
+        }).catch(() => {});
+      };
+
+      ws.onclose = () => {
+        state.connected = false;
+        if (state.manualExit || !state.inStreamView) return;
+        $('hud-reconn').classList.remove('hidden');
+        clearTimeout(state.reconnTimer);
+        state.reconnTimer = setTimeout(() => openStreamSocket(null), 450);
+      };
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && state.inStreamView && !state.manualExit) {
+        unlockAudioContext();
+        syncStreamViewport();
+        if (!state.ws || state.ws.readyState > 1) {
+          clearTimeout(state.reconnTimer);
+          openStreamSocket(null);
+        } else if (!state.termOpen) {
+          sendJSON({ type: 'forceIdr' });
+        }
+      }
+    });
+
+    function disconnectStream() {
+      if (state.vmDragLock) releaseVmDragLock();
+      state.manualExit = true;
+      state.inStreamView = false;
+      state.connected = false;
+      state.hasFrame = false;
+      state.inertiaVx = 0; state.inertiaVy = 0;
+      clearTimeout(state.reconnTimer);
+      $('hud-reconn').classList.add('hidden');
+      try { screen.orientation?.unlock?.(); } catch (_) {}
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+      if (state.ws) { try { state.ws.onclose = null; state.ws.close(); } catch (_) {} state.ws = null; }
+      closeDecoder();
+      closeMenu();
+      closeKeyboard();
+      syncStreamViewport();
+      showScreen('lobby');
+      loadLobbyWindows();
+    }
+
+    function handleServerJSON(msg) {
+      if (msg.type === 'ready') {
+        if (msg.hostname) $('lobby-host').textContent = msg.hostname;
+        if (typeof msg.privacyOn === 'boolean') state.privacyOn = msg.privacyOn;
+        if (typeof msg.hostMuted === 'boolean') state.hostMuted = msg.hostMuted;
+        if (Array.isArray(msg.termSessions)) syncTermSessionMetaList(msg.termSessions);
+        syncDrawerUI();
+      } else if (msg.type === 'stats') state.rttMs = msg.rttMs || 0;
+      else if (msg.type === 'privacyState') { state.privacyOn = !!msg.enabled; syncDrawerUI(); }
+      else if (msg.type === 'displays') { state.displays = msg.displays || []; state.activeDisplay = msg.activeDisplay || 1; renderMenuDisplays(); }
+      else if (msg.type === 'windows') { state.windows = msg.windows || []; state.activeWindow = msg.activeWindow || '0'; renderMenuWindows(); renderLobbyWindows(); }
+      else if (msg.type === 'clipboard') {
+        if (navigator.clipboard && msg.text) navigator.clipboard.writeText(msg.text).catch(() => {});
+        toast(msg.text ? '已读取电脑剪贴板' : '剪贴板为空');
+      } else if (msg.type === 'termInit') {
+        if (msg.activeId) {
+          state.activeTermId = msg.activeId;
+          const tb = createTermBuf();
+          feedAnsiToBuffer(tb, msg.scrollback || '');
+          state.termBuffers[msg.activeId] = tb;
+        }
+        syncTermSessionMetaList(msg.sessions || []);
+        renderActiveTerminalOutput(true);
+      } else if (msg.type === 'termOut') {
+        if (!state.termBuffers[msg.id]) state.termBuffers[msg.id] = createTermBuf();
+        feedAnsiToBuffer(state.termBuffers[msg.id], msg.data || '');
+        if (state.termOpen && msg.id === state.activeTermId) renderActiveTerminalOutput(false);
+      } else if (msg.type === 'termState' && msg.session) {
+        const idx = state.termSessions.findIndex(s => s.id === msg.session.id);
+        if (idx >= 0) state.termSessions[idx] = msg.session;
+        else state.termSessions.push(msg.session);
+        renderTermTabsAndApprovals();
+        if (msg.alert) fireAlmaAlert(msg.session, msg.alert);
+      } else if (msg.type === 'termErr') {
+        toast(msg.error || '终端启动失败');
+      }
+    }
+
+    function sendBin(arr) {
+      if (state.viewOnly) return;
+      const ws = state.ws;
+      if (!ws || ws.readyState !== 1) return;
+      if (!state.e2ee.enabled) { ws.send(arr); return; }
+      const u8 = (arr instanceof Uint8Array) ? arr : new Uint8Array(arr);
+      state.e2ee.txChain = state.e2ee.txChain.then(async () => {
+        if (ws.readyState !== 1) return;
+        const wire = await e2eeSealFrame(0x02, u8);
+        if (ws.readyState === 1) ws.send(wire);
+      }).catch(() => {});
+    }
+
+    function sendJSON(obj) {
+      const ws = state.ws;
+      if (!ws || ws.readyState !== 1) return;
+      const txt = JSON.stringify(obj);
+      if (!state.e2ee.enabled) { ws.send(txt); return; }
+      const u8 = utf8Enc.encode(txt);
+      state.e2ee.txChain = state.e2ee.txChain.then(async () => {
+        if (ws.readyState !== 1) return;
+        const wire = await e2eeSealFrame(0x01, u8);
+        if (ws.readyState === 1) ws.send(wire);
+      }).catch(() => {});
+    }
+
+    function sendMouseAbs(nx, ny) {
+      const b = new ArrayBuffer(5); const dv = new DataView(b);
+      dv.setUint8(0, 0x10); dv.setUint16(1, nx, true); dv.setUint16(3, ny, true); sendBin(b);
+    }
+    function sendMouseBtn(btn, pressed) { sendBin(new Uint8Array([0x12, btn, pressed ? 1 : 0])); }
+    function sendReliableClick(btn) {
+      if (state.vmDragLock && btn === 1) { releaseVmDragLock(); return; }
+      sendMouseBtn(btn, true);
+      setTimeout(() => sendMouseBtn(btn, false), 28);
+    }
+    function sendReliableClickAt(nx, ny, btn) {
+      state.curX = nx; state.curY = ny;
+      state.lastLocalInputTs = performance.now();
+      sendMouseAbs(nx, ny);
+      sendMouseBtn(btn, true);
+      setTimeout(() => sendMouseBtn(btn, false), 28);
+      updateCursorAndVirtualMouseDOM();
+    }
+    function sendWheel(dx, dy) {
+      const b = new ArrayBuffer(5); const dv = new DataView(b);
+      dv.setUint8(0, 0x13); dv.setInt16(1, Math.round(dx), true); dv.setInt16(3, Math.round(dy), true); sendBin(b);
+    }
+    function sendKeyHid(hid, pressed) {
+      if (!hid) return;
+      const b = new ArrayBuffer(4); const dv = new DataView(b);
+      dv.setUint8(0, 0x14); dv.setUint16(1, hid, true); dv.setUint8(3, pressed ? 1 : 0); sendBin(b);
+    }
+    function sendCombo(seq) { if (!state.viewOnly) sendJSON({ type: 'combo', keys: seq }); }
+
+    // UU 右侧栏一键「显示桌面」与「所有窗口」
+    function showRemoteDesktop() {
+      if (state.termOpen) toggleTerminal(false);
+      closeMenu();
+      sendCombo([0xE3, 0x07]); // Win + D
+    }
+    function showAllRemoteWindows() {
+      if (state.termOpen) toggleTerminal(false);
+      closeMenu();
+      sendCombo([0xE3, 0x2B]); // Win + Tab
+    }
+
+    // ==================== 4K Retina 缩放 ====================
+    function applyZoomTransform() {
+      const vp = $('viewport');
+      const vpW = vp.clientWidth, vpH = vp.clientHeight;
+      const base = calcVideoRect(vpW, vpH);
+      const zw = base.w * state.zoom, zh = base.h * state.zoom;
+
+      if (state.zoom <= 1.001) {
+        state.zoom = 1.0; state.panX = 0; state.panY = 0;
+      } else {
+        const minDx = zw > vpW ? (vpW - zw) : 0;
+        const maxDx = zw > vpW ? 0 : (vpW - zw);
+        const curDx = Math.max(minDx, Math.min(maxDx, base.x * state.zoom + state.panX));
+        state.panX = curDx - base.x * state.zoom;
+
+        const minDy = zh > vpH ? (vpH - zh) : 0;
+        const maxDy = zh > vpH ? 0 : (vpH - zh);
+        const curDy = Math.max(minDy, Math.min(maxDy, base.y * state.zoom + state.panY));
+        state.panY = curDy - base.y * state.zoom;
+      }
+
+      state.needsRedraw = true;
+      const pill = $('hud-zoom');
+      if (state.zoom > 1.03) {
+        pill.textContent = `${state.zoom.toFixed(1)}× 还原`;
+        pill.classList.remove('hidden');
+      } else pill.classList.add('hidden');
+      updateCursorAndVirtualMouseDOM();
+    }
+    function resetZoom() { state.zoom = 1.0; state.panX = 0; state.panY = 0; applyZoomTransform(); }
+
+    function showTapRipple(cx, cy, isRight) {
+      const rp = $('tap-ripple');
+      const loc = clientToVpLocal(cx, cy);
+      rp.style.left = loc.x + 'px';
+      rp.style.top = loc.y + 'px';
+      rp.classList.remove('pop', 'rc');
+      void rp.offsetWidth;
+      rp.classList.add('pop');
+      if (isRight) rp.classList.add('rc');
+      clearTimeout(rp._t);
+      rp._t = setTimeout(() => rp.classList.remove('pop', 'rc'), 210);
+    }
+
+    function releaseVmDragLock() {
+      state.vmDragLock = false;
+      $('vm-mid').classList.remove('locked');
+      $('vm-left').classList.remove('held');
+      sendMouseBtn(1, false);
+    }
+
+    // ==================== UU 原版虚拟鼠标 + 屏幕触控 + 鼠标指针三套零误差交互 ====================
+    (function initTouchAndUUMouse() {
+      const vp = $('viewport');
+
+      function glidePointerWithCurve(rawDx, rawDy, direct1to1) {
+        const d = clientDeltaToVpDelta(rawDx, rawDy);
+        const spd = Math.hypot(d.dx, d.dy);
+        const gain = direct1to1 ? (1.0 + Math.min(0.45, spd * 0.02)) : (1.12 + Math.min(1.5, spd * 0.075));
+        moveCursorByViewportCssDelta(d.dx * gain, d.dy * gain);
+        return { sx: d.dx * gain, sy: d.dy * gain };
+      }
+
+      // 1. 虚拟鼠标下半掌托（#vm-palm）：握持直接带动整个虚拟鼠标 + 左上角白色箭头 1:1 同步滑行！（绝不误触点击）
+      const vmPalm = $('vm-palm');
+      let pActive = false, px0 = 0, py0 = 0;
+      vmPalm.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        unlockAudioContext();
+        state.inertiaVx = 0; state.inertiaVy = 0;
+        pActive = true; px0 = e.clientX; py0 = e.clientY;
+        vmPalm.setPointerCapture(e.pointerId);
+      });
+      vmPalm.addEventListener('pointermove', (e) => {
+        if (!pActive) return;
+        const dx = e.clientX - px0, dy = e.clientY - py0;
+        px0 = e.clientX; py0 = e.clientY;
+        if (dx !== 0 || dy !== 0) glidePointerWithCurve(dx, dy, true);
+      });
+      const endPalm = () => { pActive = false; };
+      vmPalm.addEventListener('pointerup', endPalm);
+      vmPalm.addEventListener('pointercancel', endPalm);
+
+      // 2. 虚拟鼠标左键 / 右键（点按=精准单击，连按=百发百中双击，按住滑动=真实拖拽窗口/框选！）
+      function bindVmButton(el, btnCode) {
+        let held = false, bx = 0, by = 0, downAt = 0;
+        el.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          unlockAudioContext();
+          if (btnCode === 1 && state.vmDragLock) { releaseVmDragLock(); return; }
+          state.inertiaVx = 0; state.inertiaVy = 0;
+          held = true; bx = e.clientX; by = e.clientY; downAt = performance.now();
+          el.classList.add('held');
+          el.setPointerCapture(e.pointerId);
+          state.lastLocalInputTs = downAt;
+          sendMouseBtn(btnCode, true);
+        });
+        el.addEventListener('pointermove', (e) => {
+          if (!held) return;
+          const dx = e.clientX - bx, dy = e.clientY - by;
+          bx = e.clientX; by = e.clientY;
+          if (dx !== 0 || dy !== 0) glidePointerWithCurve(dx, dy, true);
+        });
+        const rel = () => {
+          if (!held) return;
+          held = false;
+          el.classList.remove('held');
+          const elapsed = performance.now() - downAt;
+          if (elapsed < 26) setTimeout(() => sendMouseBtn(btnCode, false), 26 - elapsed);
+          else sendMouseBtn(btnCode, false);
+        };
+        el.addEventListener('pointerup', rel);
+        el.addEventListener('pointercancel', rel);
+      }
+      bindVmButton($('vm-left'), 1);
+      bindVmButton($('vm-right'), 2);
+
+      // 3. 虚拟鼠标滚轮胶囊（上下滑动滚屏，轻点 ▲ 向上滚、轻点 ▼ 向下滚）
+      const vmWheel = $('vm-wheel');
+      let wActive = false, wMoved = false, wx = 0, wy = 0, wAcc = 0, wsx = 0, wsy = 0;
+      vmWheel.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        wActive = true; wMoved = false;
+        wx = e.clientX; wy = e.clientY; wsx = e.clientX; wsy = e.clientY; wAcc = 0;
+        vmWheel.setPointerCapture(e.pointerId);
+      });
+      vmWheel.addEventListener('pointermove', (e) => {
+        if (!wActive) return;
+        const d = clientDeltaToVpDelta(e.clientX - wx, e.clientY - wy);
+        wx = e.clientX; wy = e.clientY;
+        wAcc += d.dy;
+        if (Math.abs(wAcc) >= 7) {
+          wMoved = true;
+          sendWheel(0, wAcc < 0 ? 120 : -120);
+          wAcc = 0;
+        }
+      });
+      const endWheel = () => {
+        if (!wActive) return;
+        wActive = false;
+        if (!wMoved) {
+          const r = vmWheel.getBoundingClientRect();
+          let isUpper;
+          if (state.rotDeg === 90) isUpper = wsx > (r.left + r.right) * 0.5;
+          else if (state.rotDeg === -90) isUpper = wsx < (r.left + r.right) * 0.5;
+          else isUpper = wsy < (r.top + r.bottom) * 0.5;
+          sendWheel(0, isUpper ? 120 : -120);
+        }
+      };
+      vmWheel.addEventListener('pointerup', endWheel);
+      vmWheel.addEventListener('pointercancel', endWheel);
+
+      // 4. 虚拟鼠标正中心「=」键（轻点=锁定/解除左键单指拖拽，按住拖动=微调鼠标相对箭头的偏移距离）
+      const vmMid = $('vm-mid');
+      let mActive = false, mMoved = false, mx0 = 0, my0 = 0;
+      vmMid.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        mActive = true; mMoved = false; mx0 = e.clientX; my0 = e.clientY;
+        vmMid.setPointerCapture(e.pointerId);
+      });
+      vmMid.addEventListener('pointermove', (e) => {
+        if (!mActive) return;
+        const dx = e.clientX - mx0, dy = e.clientY - my0;
+        if (!mMoved && Math.hypot(dx, dy) < 5) return;
+        mMoved = true;
+        const d = clientDeltaToVpDelta(dx, dy);
+        mx0 = e.clientX; my0 = e.clientY;
+        state.vmOffX = Math.max(-160, Math.min(180, state.vmOffX + d.dx));
+        state.vmOffY = Math.max(-160, Math.min(180, state.vmOffY + d.dy));
+        updateCursorAndVirtualMouseDOM();
+      });
+      const endMid = () => {
+        if (!mActive) return;
+        mActive = false;
+        if (!mMoved) {
+          if (state.vmDragLock) {
+            releaseVmDragLock();
+            toast('已释放左键拖拽');
+          } else {
+            state.vmDragLock = true;
+            $('vm-mid').classList.add('locked');
+            $('vm-left').classList.add('held');
+            sendMouseBtn(1, true);
+            toast('已锁定左键 · 滑动鼠标即可拖拽');
+          }
+        }
+      };
+      vmMid.addEventListener('pointerup', endMid);
+      vmMid.addEventListener('pointercancel', endMid);
+
+      // 5. 全屏桌面触控（屏幕触控模式 = 点哪点哪；鼠标指针/虚拟鼠标开启时 = 全屏触控板推指针、点击在指针处生效）
+      const pts = new Map();
+      let downTs = 0, downX = 0, downY = 0, moved = false, dragBtnHeld = false;
+      let lastDirectClickTs = 0, lastDirectClientX = -999, lastDirectClientY = -999, lastDirectNorm = null;
+      let lastTapTs = 0, tapDragHold = false;
+      let holdTimer = null, rightClickedOnHold = false;
+      let lastMoveTs = 0, velX = 0, velY = 0;
+      let pinchD0 = 0, zoom0 = 1, midX0 = 0, midY0 = 0, panX0 = 0, panY0 = 0;
+      let twoMoved = false, twoX = 0, twoY = 0;
+      const cancelHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
+
+      const TAP_SLOP_PX = 18;
+      const LONG_PRESS_MS = 580;
+
+      vp.addEventListener('pointerdown', (e) => {
+        unlockAudioContext();
+        if (e.target !== canvas || state.termOpen || state.viewOnly) return;
+        state.inertiaVx = 0; state.inertiaVy = 0;
+
+        if (e.pointerType === 'mouse') {
+          const pt = mapClientToNorm(e.clientX, e.clientY);
+          state.curX = pt.x; state.curY = pt.y; state.lastLocalInputTs = performance.now();
+          sendMouseAbs(pt.x, pt.y);
+          const m = { 0:1, 1:3, 2:2, 3:4, 4:5 };
+          if (m[e.button]) sendMouseBtn(m[e.button], true);
+          return;
+        }
+
+        canvas.setPointerCapture(e.pointerId);
+        pts.set(e.pointerId, { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY });
+
+        const usePointerLogic = (state.mode === 'pointer') || state.vmOpen;
+
+        if (pts.size === 1) {
+          const now = performance.now();
+          downTs = now; lastMoveTs = now;
+          downX = e.clientX; downY = e.clientY;
+          moved = false; dragBtnHeld = false; rightClickedOnHold = false; velX = 0; velY = 0;
+
+          if (!usePointerLogic) {
+            let pt;
+            if (lastDirectNorm && (now - lastDirectClickTs) < 380 &&
+                Math.hypot(e.clientX - lastDirectClientX, e.clientY - lastDirectClientY) <= 36) {
+              pt = lastDirectNorm;
+            } else {
+              pt = mapClientToNorm(e.clientX, e.clientY);
+            }
+            state.curX = pt.x; state.curY = pt.y; state.lastLocalInputTs = now;
+            sendMouseAbs(pt.x, pt.y);
+            updateCursorAndVirtualMouseDOM();
+
+            holdTimer = setTimeout(() => {
+              if (!moved && pts.size === 1) {
+                rightClickedOnHold = true;
+                navigator.vibrate?.(20);
+                showTapRipple(downX, downY, true);
+                sendReliableClickAt(pt.x, pt.y, 2);
+              }
+            }, LONG_PRESS_MS);
+          } else {
+            if ((now - lastTapTs) < 280) {
+              tapDragHold = true;
+              sendMouseBtn(1, true);
+            } else {
+              holdTimer = setTimeout(() => {
+                if (!moved && pts.size === 1 && !tapDragHold) {
+                  rightClickedOnHold = true;
+                  navigator.vibrate?.(20);
+                  sendReliableClick(2);
+                }
+              }, LONG_PRESS_MS);
+            }
+          }
+        } else if (pts.size === 2) {
+          cancelHold();
+          if (tapDragHold) { tapDragHold = false; sendMouseBtn(1, false); }
+          if (dragBtnHeld) { dragBtnHeld = false; sendMouseBtn(1, false); }
+          const a = [...pts.values()];
+          pinchD0 = Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y);
+          zoom0 = state.zoom;
+          const m0 = clientToVpLocal((a[0].x + a[1].x) * 0.5, (a[0].y + a[1].y) * 0.5);
+          midX0 = m0.x; midY0 = m0.y;
+          panX0 = state.panX; panY0 = state.panY;
+          twoX = (a[0].x + a[1].x) * 0.5; twoY = (a[0].y + a[1].y) * 0.5; twoMoved = false;
+        }
+      });
+
+      vp.addEventListener('pointermove', (e) => {
+        if (state.termOpen || state.viewOnly) return;
+        if (e.pointerType === 'mouse') {
+          if (e.target !== canvas) return;
+          const pt = mapClientToNorm(e.clientX, e.clientY);
+          state.curX = pt.x; state.curY = pt.y; state.lastLocalInputTs = performance.now();
+          sendMouseAbs(pt.x, pt.y);
+          updateCursorAndVirtualMouseDOM();
+          return;
+        }
+        const p = pts.get(e.pointerId);
+        if (!p) return;
+        const rdx = e.clientX - p.lx, rdy = e.clientY - p.ly;
+        p.lx = e.clientX; p.ly = e.clientY; p.x = e.clientX; p.y = e.clientY;
+
+        const usePointerLogic = (state.mode === 'pointer') || state.vmOpen;
+
+        if (pts.size === 1) {
+          const slop = usePointerLogic ? 8 : TAP_SLOP_PX;
+          if (!moved && Math.hypot(e.clientX - downX, e.clientY - downY) > slop) {
+            moved = true;
+            cancelHold();
+            if (!usePointerLogic && state.zoom <= 1.04 && !rightClickedOnHold) {
+              dragBtnHeld = true;
+              sendMouseBtn(1, true);
+            }
+          }
+          if (rightClickedOnHold || !moved) return;
+
+          if (!usePointerLogic) {
+            if (state.zoom > 1.04) {
+              const d = clientDeltaToVpDelta(rdx, rdy);
+              state.panX += d.dx; state.panY += d.dy;
+              applyZoomTransform();
+            } else {
+              const pt = mapClientToNorm(e.clientX, e.clientY);
+              state.curX = pt.x; state.curY = pt.y; state.lastLocalInputTs = performance.now();
+              sendMouseAbs(pt.x, pt.y);
+              updateCursorAndVirtualMouseDOM();
+            }
+          } else {
+            const g = glidePointerWithCurve(rdx, rdy, false);
+            const now = performance.now();
+            const dt = Math.max(4, now - lastMoveTs);
+            lastMoveTs = now;
+            velX = velX * 0.45 + (g.sx * 16 / dt) * 0.55;
+            velY = velY * 0.45 + (g.sy * 16 / dt) * 0.55;
+          }
+        } else if (pts.size === 2) {
+          cancelHold();
+          const a = [...pts.values()];
+          const dist = Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y);
+          const mx = (a[0].x + a[1].x) * 0.5, my = (a[0].y + a[1].y) * 0.5;
+          if (Math.abs(dist - pinchD0) > 12) {
+            twoMoved = true;
+            const nz = Math.max(1.0, Math.min(4.5, zoom0 * (dist / Math.max(20, pinchD0))));
+            const ratio = nz / zoom0;
+            const ml = clientToVpLocal(mx, my);
+            state.zoom = nz;
+            state.panX = ml.x - (midX0 - panX0) * ratio;
+            state.panY = ml.y - (midY0 - panY0) * ratio;
+            applyZoomTransform();
+          } else if (Math.hypot(mx - twoX, my - twoY) > 4) {
+            twoMoved = true;
+            const d = clientDeltaToVpDelta(mx - twoX, my - twoY);
+            if (state.zoom > 1.04) { state.panX += d.dx; state.panY += d.dy; applyZoomTransform(); }
+            else sendWheel(d.dx * 3, d.dy * 4);
+            twoX = mx; twoY = my;
+          }
+        }
+      });
+
+      const onUp = (e) => {
+        cancelHold();
+        if (state.termOpen || state.viewOnly) return;
+        if (e.pointerType === 'mouse') { const m = { 0:1, 1:3, 2:2, 3:4, 4:5 }; if (m[e.button]) sendMouseBtn(m[e.button], false); return; }
+        const wasTwo = pts.size === 2;
+        pts.delete(e.pointerId);
+
+        if (rightClickedOnHold) { rightClickedOnHold = false; return; }
+        if (wasTwo && !twoMoved) { sendReliableClick(2); return; }
+        if (pts.size > 0) return;
+
+        const usePointerLogic = (state.mode === 'pointer') || state.vmOpen;
+
+        if (!usePointerLogic) {
+          if (dragBtnHeld) {
+            dragBtnHeld = false;
+            sendMouseBtn(1, false);
+          } else if (!moved) {
+            showTapRipple(downX, downY, false);
+            sendReliableClickAt(Math.round(state.curX), Math.round(state.curY), 1);
+            lastDirectClickTs = performance.now();
+            lastDirectClientX = downX;
+            lastDirectClientY = downY;
+            lastDirectNorm = { x: Math.round(state.curX), y: Math.round(state.curY) };
+          }
+        } else {
+          if (tapDragHold) { tapDragHold = false; sendMouseBtn(1, false); return; }
+          if (!moved && (performance.now() - downTs) < 520) {
+            sendReliableClick(1);
+            lastTapTs = performance.now();
+          } else if (moved && (performance.now() - lastMoveTs) < 65) {
+            if (Math.hypot(velX, velY) > 5) {
+              state.inertiaVx = Math.max(-52, Math.min(52, velX * 0.62));
+              state.inertiaVy = Math.max(-52, Math.min(52, velY * 0.62));
+            }
+          }
+        }
+      };
+      vp.addEventListener('pointerup', onUp);
+      vp.addEventListener('pointercancel', onUp);
+      vp.addEventListener('wheel', (e) => {
+        if (e.target !== canvas || state.termOpen || state.viewOnly) return;
+        e.preventDefault();
+        sendWheel(e.deltaX ? -Math.sign(e.deltaX) * 120 : 0, e.deltaY ? -Math.sign(e.deltaY) * 120 : 0);
+      }, { passive: false });
+    })();
+
+    // ==================== 操作抽屉与模式控制 ====================
+    function setControlMode(mode) {
+      state.mode = mode;
+      syncDrawerUI();
+      updateCursorAndVirtualMouseDOM();
+      toast(mode === 'touch' ? '屏幕触控模式' : '鼠标指针模式');
+    }
+
+    function toggleVirtualMouse(forceVal) {
+      if (state.termOpen) toggleTerminal(false);
+      const next = (typeof forceVal === 'boolean') ? forceVal : !state.vmOpen;
+      state.vmOpen = next;
+      if (!next && state.vmDragLock) releaseVmDragLock();
+      if (next) {
+        state.vmOffX = 14;
+        state.vmOffY = 10;
+      }
+      syncDrawerUI();
+      updateCursorAndVirtualMouseDOM();
+      toast(next ? '虚拟鼠标已开启' : '虚拟鼠标已收起');
+    }
+
+    function toggleViewOnly() {
+      state.viewOnly = !state.viewOnly;
+      if (state.viewOnly && state.vmOpen) state.vmOpen = false;
+      syncDrawerUI();
+      updateCursorAndVirtualMouseDOM();
+      toast(state.viewOnly ? '已开启仅观看模式' : '已恢复远控操作');
+    }
+
+    function openMenu() {
+      closeKeyboard();
+      $('menu-sheet').classList.remove('hidden');
+      $('drawer-mask').classList.remove('hidden');
+      $('dock-menu').classList.add('on');
+      requestWindows();
+      sendJSON({ type: 'getDisplays' });
+    }
+    function closeMenu() {
+      $('menu-sheet').classList.add('hidden');
+      $('drawer-mask').classList.add('hidden');
+      $('dock-menu').classList.remove('on');
+    }
+    function toggleMenu() {
+      if ($('menu-sheet').classList.contains('hidden')) openMenu(); else closeMenu();
+    }
+
+    function togglePhoneAudio() {
+      state.phoneAudio = !state.phoneAudio;
+      if (state.phoneAudio) unlockAudioContext();
+      sendJSON({ type: 'clientAudio', enabled: state.phoneAudio });
+      syncDrawerUI();
+      toast(state.phoneAudio ? '声音已开启' : '声音已关闭');
+    }
+    function toggleHostMute() {
+      state.hostMuted = !state.hostMuted;
+      sendJSON({ type: 'hostMute', enabled: state.hostMuted });
+      syncDrawerUI();
+    }
+    function togglePrivacy() {
+      state.privacyOn = !state.privacyOn;
+      sendJSON({ type: 'privacy', enabled: state.privacyOn });
+      syncDrawerUI();
+      toast(state.privacyOn ? '被控端防窥黑屏已开启' : '被控端屏幕已恢复显示');
+    }
+    function syncDrawerUI() {
+      $('tile-audio').classList.toggle('on', state.phoneAudio);
+      $('tile-viewonly').classList.toggle('on', state.viewOnly);
+      $('tab-mode-touch').classList.toggle('on', state.mode === 'touch');
+      $('tab-mode-pointer').classList.toggle('on', state.mode === 'pointer');
+      $('sw-vm').classList.toggle('on', state.vmOpen);
+      $('sw-priv').classList.toggle('on', state.privacyOn);
+      $('sw-mute').classList.toggle('on', state.hostMuted);
+    }
+
+    function requestWindows() { sendJSON({ type: 'getWindows' }); }
+    function renderMenuWindows() {
+      const items = [{ hwnd: '0', title: '整个桌面' }, ...state.windows];
+      $('win-strip').innerHTML = items.map(w => `
+        <button class="win-pill ${String(state.activeWindow) === String(w.hwnd) ? 'on' : ''}"
+                onclick="switchWindow('${w.hwnd}')">${escapeHtml(w.title)}</button>`).join('');
+    }
+    function switchWindow(hwnd) {
+      state.activeWindow = hwnd;
+      if (state.termOpen) toggleTerminal(false);
+      sendJSON({ type: 'switchWindow', hwnd });
+      renderMenuWindows();
+      closeMenu();
+    }
+    function renderMenuDisplays() {
+      const strip = $('disp-strip');
+      if (state.displays.length <= 1) { strip.classList.add('hidden'); return; }
+      strip.classList.remove('hidden');
+      strip.innerHTML = state.displays.map(d => `
+        <button class="win-pill ${state.activeDisplay === d.id ? 'on' : ''}"
+                onclick="switchDisplay(${d.id})">显示器 ${d.id}</button>`).join('');
+    }
+    function switchDisplay(id) {
+      state.activeDisplay = id;
+      if (state.termOpen) toggleTerminal(false);
+      sendJSON({ type: 'switchDisplay', displayId: id });
+      renderMenuDisplays();
+    }
+
+    function pushReconfigure() {
+      const pixels = state.prefW * state.prefH;
+      const bitrate = pixels > 4000000 ? 32000 : (pixels > 2200000 ? 20000 : 12000);
+      sendJSON({ type: 'reconfigure', width: state.prefW, height: state.prefH, fps: state.prefFps, bitrate });
+    }
+    function applyResolution(w, h, silent) {
+      state.prefW = w; state.prefH = h;
+      $('res-4k').classList.toggle('on', w === 3840);
+      $('res-2k').classList.toggle('on', w === 2560);
+      $('res-1080').classList.toggle('on', w === 1920);
+      pushReconfigure();
+      if (!silent) toast(w === 3840 ? '已切换原画 4K' : (w === 2560 ? '已切换超清 2K' : '已切换流畅 1080P'));
+    }
+
+    function pullClipboardToPhone() { sendJSON({ type: 'clipGet' }); closeMenu(); }
+    async function pushPhoneClipboard() {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) { sendJSON({ type: 'clipSet', text }); toast('已发送到电脑剪贴板'); }
+      } catch (_) {
+        const txt = prompt('粘贴要发送到电脑的文字：');
+        if (txt) { sendJSON({ type: 'clipSet', text: txt }); toast('已发送到电脑剪贴板'); }
+      }
+      closeMenu();
+    }
+
+    // ==================== UU 原版三合一键盘栏（输入法 | 快捷键 | 电脑键盘） ====================
+    function initHiddenLiveIme() {
+      const el = $('hidden-ime');
+      let composing = false;
+      const resetSentinel = () => {
+        el.value = ' ';
+        try { el.setSelectionRange(1, 1); } catch (_) {}
+      };
+      resetSentinel();
+
+      el.addEventListener('compositionstart', () => { composing = true; });
+      el.addEventListener('compositionend', (e) => {
+        composing = false;
+        const committed = e.data || el.value.slice(1);
+        if (committed) sendJSON({ type: 'text', text: committed });
+        resetSentinel();
+      });
+      el.addEventListener('input', (e) => {
+        if (composing || e.isComposing) return;
+        const val = el.value;
+        if (val.length === 0) {
+          tapHidWithMods(0x2A); // 手机软键盘退格键
+          resetSentinel();
+          return;
+        }
+        const added = val.startsWith(' ') ? val.slice(1) : val;
+        if (added === '\n' || added === '\r\n') {
+          tapHidWithMods(0x28);
+        } else if (added.length > 0) {
+          sendJSON({ type: 'text', text: added });
+        }
+        resetSentinel();
+      });
+      el.addEventListener('keydown', (e) => {
+        if (composing || e.isComposing) return;
+        if (e.key === 'Enter') { e.preventDefault(); tapHidWithMods(0x28); resetSentinel(); }
+        else if (e.key === 'Backspace' && el.value.length <= 1) { e.preventDefault(); tapHidWithMods(0x2A); resetSentinel(); }
+      });
+    }
+
+    function sendRotIme(withEnter) {
+      const el = $('rot-ime-inp');
+      if (el.value) { sendJSON({ type: 'text', text: el.value }); el.value = ''; }
+      if (withEnter) tapHidWithMods(0x28);
+    }
+
+    function toggleKeyboard() {
+      closeMenu();
+      if (state.termOpen) { $('term-input')?.focus(); return; }
+      if (state.kbOpen) { closeKeyboard(); return; }
+      state.kbOpen = true;
+      $('kb-bar').classList.remove('hidden');
+      $('dock-kb').classList.add('on');
+      // 物理横屏时直接像 UU 远程一样拉起系统输入法；竖屏旋转锁定时默认打开横向「电脑键盘」防止系统竖排键盘遮挡画面！
+      switchKbTab(state.rotDeg === 0 ? 'ime' : 'pc');
+    }
+
+    function closeKeyboard() {
+      state.kbOpen = false;
+      $('kb-bar').classList.add('hidden');
+      $('dock-kb').classList.remove('on');
+      $('hidden-ime').blur();
+      $('rot-ime-inp').blur();
+    }
+
+    function switchKbTab(tab) {
+      state.kbTab = tab;
+      $('kbt-ime').classList.toggle('on', tab === 'ime');
+      $('kbt-sc').classList.toggle('on', tab === 'sc');
+      $('kbt-pc').classList.toggle('on', tab === 'pc');
+      $('kb-sc-panel').classList.toggle('hidden', tab !== 'sc');
+      $('kb-pc-panel').classList.toggle('hidden', tab !== 'pc');
+
+      if (tab === 'ime') {
+        if (state.rotDeg === 0) {
+          $('kb-rot-ime').classList.add('hidden');
+          $('hidden-ime').value = ' ';
+          $('hidden-ime').focus();
+        } else {
+          $('hidden-ime').blur();
+          $('kb-rot-ime').classList.remove('hidden');
+        }
+      } else {
+        $('kb-rot-ime').classList.add('hidden');
+        $('hidden-ime').blur();
+        $('rot-ime-inp').blur();
+        if (tab === 'pc') renderPcGrid();
+      }
+      setTimeout(syncStreamViewport, 50);
+    }
+
+    function tapHidWithMods(hid) {
+      const seq = [];
+      if (state.mods.ctrl)  seq.push(0xE0);
+      if (state.mods.shift) seq.push(0xE1);
+      if (state.mods.alt)   seq.push(0xE2);
+      if (state.mods.win)   seq.push(0xE3);
+      seq.push(hid);
+      if (seq.length > 1) {
+        sendCombo(seq);
+        state.mods.ctrl = state.mods.shift = state.mods.alt = state.mods.win = false;
+        if (state.kbTab === 'pc') renderPcGrid();
+      } else { sendKeyHid(hid, true); sendKeyHid(hid, false); }
+    }
+
+    function toggleMod(m) { state.mods[m] = !state.mods[m]; renderPcGrid(); }
+
+    function initShortcutsAndPcGrid() {
+      const sc = [
+        ['复制', 'sendCombo([0xE0,0x06])'], ['粘贴', 'sendCombo([0xE0,0x19])'],
+        ['剪切', 'sendCombo([0xE0,0x1B])'], ['全选', 'sendCombo([0xE0,0x04])'],
+        ['撤销', 'sendCombo([0xE0,0x1D])'], ['保存', 'sendCombo([0xE0,0x16])'],
+        ['Esc', 'tapHidWithMods(0x29)'],    ['Tab', 'tapHidWithMods(0x2B)'],
+        ['退格 ⌫', 'tapHidWithMods(0x2A)'], ['回车 ↵', 'tapHidWithMods(0x28)'],
+        ['切窗口', 'sendCombo([0xE2,0x2B])'], ['关闭窗', 'sendCombo([0xE2,0x3D])']
+      ];
+      $('kb-sc-panel').innerHTML = sc.map(([lbl, fn]) =>
+        `<button class="sc-btn" onpointerdown="event.preventDefault();${fn}">${lbl}</button>`
+      ).join('');
+      renderPcGrid();
+    }
+
+    function renderPcGrid() {
+      const rows = [
+        [{t:'Esc',h:0x29},{t:'F1',h:0x3A},{t:'F2',h:0x3B},{t:'F3',h:0x3C},{t:'F4',h:0x3D},{t:'F5',h:0x3E},{t:'F6',h:0x3F},{t:'F7',h:0x40},{t:'F8',h:0x41},{t:'F9',h:0x42},{t:'F10',h:0x43},{t:'F11',h:0x44},{t:'F12',h:0x45},{t:'Del',h:0x4C}],
+        [{t:'`',h:0x35},{t:'1',h:0x1E},{t:'2',h:0x1F},{t:'3',h:0x20},{t:'4',h:0x21},{t:'5',h:0x22},{t:'6',h:0x23},{t:'7',h:0x24},{t:'8',h:0x25},{t:'9',h:0x26},{t:'0',h:0x27},{t:'-',h:0x2D},{t:'=',h:0x2E},{t:'⌫',h:0x2A,w:1.7}],
+        [{t:'Tab',h:0x2B,w:1.4},{t:'Q',h:0x14},{t:'W',h:0x1A},{t:'E',h:0x08},{t:'R',h:0x15},{t:'T',h:0x17},{t:'Y',h:0x1C},{t:'U',h:0x18},{t:'I',h:0x0C},{t:'O',h:0x12},{t:'P',h:0x13},{t:'[',h:0x2F},{t:']',h:0x30},{t:'\\',h:0x31}],
+        [{t:'A',h:0x04},{t:'S',h:0x16},{t:'D',h:0x07},{t:'F',h:0x09},{t:'G',h:0x0A},{t:'H',h:0x0B},{t:'J',h:0x0D},{t:'K',h:0x0E},{t:'L',h:0x0F},{t:';',h:0x33},{t:"'",h:0x34},{t:'Enter',h:0x28,w:1.9}],
+        [{t:'Shift',m:'shift',w:1.7},{t:'Z',h:0x1D},{t:'X',h:0x1B},{t:'C',h:0x06},{t:'V',h:0x19},{t:'B',h:0x05},{t:'N',h:0x11},{t:'M',h:0x10},{t:',',h:0x36},{t:'.',h:0x37},{t:'/',h:0x38},{t:'↑',h:0x52}],
+        [{t:'Ctrl',m:'ctrl',w:1.3},{t:'Win',m:'win',w:1.2},{t:'Alt',m:'alt',w:1.3},{t:'空格',h:0x2C,w:4.8},{t:'←',h:0x50},{t:'↓',h:0x51},{t:'→',h:0x4F}]
+      ];
+      $('kb-pc-panel').innerHTML = rows.map(r =>
+        `<div class="pc-row">${r.map(k => {
+          const on = k.m && state.mods[k.m];
+          const act = k.m ? `toggleMod('${k.m}')` : `tapHidWithMods(${k.h})`;
+          return `<button class="pc-cap mono ${on?'on':''}" style="flex:${k.w||1} 1 0%;" onpointerdown="event.preventDefault();${act}">${k.t}</button>`;
+        }).join('')}</div>`
+      ).join('');
+    }
+
+    // 实体外接蓝牙/有线键盘直通
+    const CODE_TO_HID = {
+      KeyA:0x04,KeyB:0x05,KeyC:0x06,KeyD:0x07,KeyE:0x08,KeyF:0x09,KeyG:0x0A,KeyH:0x0B,KeyI:0x0C,KeyJ:0x0D,
+      KeyK:0x0E,KeyL:0x0F,KeyM:0x10,KeyN:0x11,KeyO:0x12,KeyP:0x13,KeyQ:0x14,KeyR:0x15,KeyS:0x16,KeyT:0x17,
+      KeyU:0x18,KeyV:0x19,KeyW:0x1A,KeyX:0x1B,KeyY:0x1C,KeyZ:0x1D,
+      Digit1:0x1E,Digit2:0x1F,Digit3:0x20,Digit4:0x21,Digit5:0x22,Digit6:0x23,Digit7:0x24,Digit8:0x25,Digit9:0x26,Digit0:0x27,
+      Enter:0x28,Escape:0x29,Backspace:0x2A,Tab:0x2B,Space:0x2C,Minus:0x2D,Equal:0x2E,BracketLeft:0x2F,
+      BracketRight:0x30,Backslash:0x31,Semicolon:0x33,Quote:0x34,Backquote:0x35,Comma:0x36,Period:0x37,Slash:0x38,CapsLock:0x39,
+      F1:0x3A,F2:0x3B,F3:0x3C,F4:0x3D,F5:0x3E,F6:0x3F,F7:0x40,F8:0x41,F9:0x42,F10:0x43,F11:0x44,F12:0x45,
+      Insert:0x49,Home:0x4A,PageUp:0x4B,Delete:0x4C,End:0x4D,PageDown:0x4E,
+      ArrowRight:0x4F,ArrowLeft:0x50,ArrowDown:0x51,ArrowUp:0x52,
+      ControlLeft:0xE0,ShiftLeft:0xE1,AltLeft:0xE2,MetaLeft:0xE3,ControlRight:0xE4,ShiftRight:0xE5,AltRight:0xE6,MetaRight:0xE7
+    };
+    window.addEventListener('keydown', (e) => {
+      if (!state.connected) return;
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (state.termOpen) {
+        if (e.ctrlKey && e.code === 'KeyC') { e.preventDefault(); sendTermRaw('\x03'); }
+        return;
+      }
+      const h = CODE_TO_HID[e.code]; if (h) { e.preventDefault(); sendKeyHid(h, true); }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (!state.connected || state.termOpen) return;
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      const h = CODE_TO_HID[e.code]; if (h) { e.preventDefault(); sendKeyHid(h, false); }
+    });
+
+    // ==================== Alma 原生手机大字控制台 ====================
+    const ANSI_COLOR_CLASS = {
+      31: 'ansi-red', 91: 'ansi-red', 32: 'ansi-grn', 92: 'ansi-grn',
+      33: 'ansi-blu', 93: 'ansi-blu', 34: 'ansi-blu', 94: 'ansi-blu',
+      35: 'ansi-mag', 95: 'ansi-mag', 36: 'ansi-cyn', 96: 'ansi-cyn',
+      37: 'ansi-gry', 90: 'ansi-d'
+    };
+
+    function createTermBuf() { return { lines: [{ spans: [], curText: '', cls: '' }], curCls: '' }; }
+
+    function flushLineCur(line) {
+      if (line.curText) {
+        const last = line.spans[line.spans.length - 1];
+        if (last && last.cls === line.cls) last.text += line.curText;
+        else line.spans.push({ cls: line.cls, text: line.curText });
+        line.curText = '';
+      }
+    }
+
+    function feedAnsiToBuffer(tb, chunk) {
+      if (!chunk) return;
+      let i = 0;
+      const n = chunk.length;
+      while (i < n) {
+        const ch = chunk[i];
+        if (ch === '\x1b') {
+          if (chunk[i + 1] === '[') {
+            let j = i + 2;
+            while (j < n && !(chunk.charCodeAt(j) >= 64 && chunk.charCodeAt(j) <= 126)) j++;
+            if (j >= n) break;
+            const params = chunk.slice(i + 2, j);
+            const cmd = chunk[j];
+            const curLine = tb.lines[tb.lines.length - 1];
+            if (cmd === 'm') {
+              flushLineCur(curLine);
+              const codes = params ? params.split(';').map(x => parseInt(x, 10) || 0) : [0];
+              for (let k = 0; k < codes.length; k++) {
+                const c = codes[k];
+                if (c === 0 || c === 39) tb.curCls = '';
+                else if (c === 1) tb.curCls = (tb.curCls ? tb.curCls + ' ' : '') + 'ansi-b';
+                else if (c === 2) tb.curCls = 'ansi-d';
+                else if (ANSI_COLOR_CLASS[c]) tb.curCls = ANSI_COLOR_CLASS[c];
+                else if (c === 38 && codes[k + 1] === 5) k += 2;
+              }
+              curLine.cls = tb.curCls;
+            } else if (cmd === 'J' && (params === '2' || params === '3')) {
+              tb.lines = [{ spans: [], curText: '', cls: tb.curCls }];
+            } else if (cmd === 'K') {
+              curLine.spans = []; curLine.curText = '';
+            } else if ((cmd === 'H' || cmd === 'G') && chunk[j + 1] === '>') {
+              flushLineCur(curLine);
+              if (curLine.spans.length > 0) {
+                const ls = curLine.spans[curLine.spans.length - 1];
+                ls.text = ls.text.replace(/>\s*$/, '');
+              }
+            }
+            i = j + 1;
+            continue;
+          } else if (chunk[i + 1] === ']') {
+            let j = i + 2;
+            while (j < n && chunk[j] !== '\x07' && !(chunk[j] === '\x1b' && chunk[j + 1] === '\\')) j++;
+            i = (chunk[j] === '\x07') ? (j + 1) : Math.min(n, j + 2);
+            continue;
+          } else { i += 2; continue; }
+        }
+        const curLine = tb.lines[tb.lines.length - 1];
+        if (ch === '\n') {
+          flushLineCur(curLine);
+          tb.lines.push({ spans: [], curText: '', cls: tb.curCls });
+          if (tb.lines.length > 750) tb.lines.splice(0, tb.lines.length - 750);
+        } else if (ch === '\r') {
+          if (chunk[i + 1] !== '\n') { curLine.spans = []; curLine.curText = ''; }
+        } else if (ch === '\b') {
+          if (curLine.curText.length > 0) curLine.curText = curLine.curText.slice(0, -1);
+        } else if (ch >= ' ' || ch === '\t') {
+          if (curLine.cls !== tb.curCls) { flushLineCur(curLine); curLine.cls = tb.curCls; }
+          curLine.curText += (ch === '\t') ? '    ' : ch;
+        }
+        i++;
+      }
+      flushLineCur(tb.lines[tb.lines.length - 1]);
+    }
+
+    function renderActiveTerminalOutput(forceBottom) {
+      if (!state.termOpen) return;
+      const outEl = $('term-out');
+      const nearBottom = forceBottom || (outEl.scrollHeight - outEl.scrollTop - outEl.clientHeight < 64);
+      const tb = state.termBuffers[state.activeTermId];
+      if (!tb) {
+        outEl.innerHTML = '<span class="ansi-d">正在连接本地终端...</span>';
+        return;
+      }
+      const htmlLines = new Array(tb.lines.length);
+      for (let i = 0; i < tb.lines.length; i++) {
+        const ln = tb.lines[i];
+        let s = '';
+        for (let k = 0; k < ln.spans.length; k++) {
+          const sp = ln.spans[k];
+          s += sp.cls ? `<span class="${sp.cls}">${escapeHtml(sp.text)}</span>` : escapeHtml(sp.text);
+        }
+        if (ln.curText) s += ln.cls ? `<span class="${ln.cls}">${escapeHtml(ln.curText)}</span>` : escapeHtml(ln.curText);
+        htmlLines[i] = s;
+      }
+      outEl.innerHTML = htmlLines.join('\n');
+      if (nearBottom) outEl.scrollTop = outEl.scrollHeight;
+    }
+
+    function syncTermSessionMetaList(list) {
+      state.termSessions = Array.isArray(list) ? list : [];
+      if (!state.activeTermId && state.termSessions.length > 0) state.activeTermId = state.termSessions[0].id;
+      renderTermTabsAndApprovals();
+    }
+
+    function renderTermTabsAndApprovals() {
+      const canClose = state.termSessions.length > 1;
+      $('term-tabs').innerHTML = state.termSessions.map(s => {
+        const on = s.id === state.activeTermId;
+        const wait = s.status === 'waiting_approval';
+        const closeBtn = (on && canClose) ? `<span class="tab-x" onclick="event.stopPropagation();closeTermSession('${s.id}')">×</span>` : '';
+        return `<button class="term-tab ${on ? 'on' : ''}" onclick="switchTermSession('${s.id}')">
+          <i class="${wait ? 'wait' : ''}"></i><span>${escapeHtml(s.title)}</span>${closeBtn}
+        </button>`;
+      }).join('') + `<button class="term-tab" onclick="createNewTermSession()">+ 新建</button>`;
+
+      const active = state.termSessions.find(s => s.id === state.activeTermId);
+      const appBox = $('term-approval');
+      if (active && Array.isArray(active.actions) && active.actions.length > 0) {
+        $('term-app-snippet').textContent = active.snippet || '终端等待确认';
+        $('term-app-btns').innerHTML = active.actions.map((a, idx) =>
+          `<button class="term-act-btn ${a.primary ? 'pri' : ''}" onclick="triggerTermAction(${idx})">${escapeHtml(a.label)}</button>`
+        ).join('');
+        appBox.classList.remove('hidden');
+      } else appBox.classList.add('hidden');
+
+      const anyWaiting = state.termSessions.some(s => s.status === 'waiting_approval');
+      $('term-dot').classList.toggle('hidden', state.termOpen || (!anyWaiting && !state.termUnreadAlert));
+    }
+
+    function calcOptimalTermGrid() {
+      const vp = $('viewport');
+      const charW = state.termFontPx * 0.61;
+      const lineH = state.termFontPx * 1.56;
+      const cols = Math.max(56, Math.min(140, Math.floor(((vp.clientWidth || 640) - 28) / charW)));
+      const rows = Math.max(12, Math.min(48, Math.floor(((vp.clientHeight || 360) - 118) / lineH)));
+      return { cols, rows };
+    }
+
+    function toggleTerminal(forceVal) {
+      const wantOpen = (typeof forceVal === 'boolean') ? forceVal : !state.termOpen;
+      state.termOpen = wantOpen;
+      $('term-view').classList.toggle('hidden', !wantOpen);
+      $('dock-term').classList.toggle('on', wantOpen);
+
+      if (wantOpen) {
+        state.termUnreadAlert = false;
+        $('term-dot').classList.add('hidden');
+        closeMenu();
+        closeKeyboard();
+        updateCursorAndVirtualMouseDOM();
+        if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+        if (state.connected) {
+          sendJSON({ type: 'clientVideo', enabled: false });
+          const g = calcOptimalTermGrid();
+          sendJSON({ type: 'termOpen', cols: g.cols, rows: g.rows });
+        }
+        renderTermTabsAndApprovals();
+        renderActiveTerminalOutput(true);
+      } else {
+        updateCursorAndVirtualMouseDOM();
+        renderTermTabsAndApprovals();
+        if (state.connected) {
+          state.waitingForKey = true;
+          sendJSON({ type: 'clientVideo', enabled: true });
+          sendJSON({ type: 'forceIdr' });
+        }
+      }
+    }
+
+    function createNewTermSession() {
+      const g = calcOptimalTermGrid();
+      sendJSON({ type: 'termNew', shell: 'auto', cols: g.cols, rows: g.rows });
+    }
+    function switchTermSession(id) {
+      state.activeTermId = id;
+      renderTermTabsAndApprovals();
+      if (!state.termBuffers[id]) sendJSON({ type: 'termSwitch', termId: id });
+      else renderActiveTerminalOutput(true);
+    }
+    function closeTermSession(id) {
+      const g = calcOptimalTermGrid();
+      sendJSON({ type: 'termClose', termId: id, cols: g.cols, rows: g.rows });
+      delete state.termBuffers[id];
+    }
+    function sendTermRaw(data) {
+      if (!state.activeTermId) return;
+      sendJSON({ type: 'termIn', termId: state.activeTermId, data });
+    }
+    function triggerTermAction(idx) {
+      const active = state.termSessions.find(s => s.id === state.activeTermId);
+      if (!active || !active.actions || !active.actions[idx]) return;
+      const act = active.actions[idx];
+      navigator.vibrate?.(15);
+      active.actions = [];
+      active.status = 'running';
+      renderTermTabsAndApprovals();
+      sendTermRaw(act.send);
+    }
+    function submitTermCommand() {
+      const inp = $('term-input');
+      if (!inp) return;
+      const cmd = inp.value;
+      inp.value = '';
+      sendTermRaw(cmd + '\r');
+    }
+    function onTermInputKey(ev) {
+      if (ev.isComposing) return;
+      if (ev.key === 'Enter') { ev.preventDefault(); submitTermCommand(); }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); sendTermRaw('\x1b[A'); }
+      else if (ev.key === 'ArrowDown') { ev.preventDefault(); sendTermRaw('\x1b[B'); }
+      else if (ev.key === 'Tab') { ev.preventDefault(); sendTermRaw('\t'); }
+    }
+    async function pasteToTerminal() {
+      try {
+        const txt = await navigator.clipboard.readText();
+        if (txt) sendTermRaw(txt);
+      } catch (_) {
+        const txt = prompt('粘贴命令到终端：');
+        if (txt) sendTermRaw(txt);
+      }
+    }
+    function clearActiveTerminal() {
+      if (state.activeTermId) {
+        state.termBuffers[state.activeTermId] = createTermBuf();
+        renderActiveTerminalOutput(true);
+        sendTermRaw('cls\r');
+      }
+    }
+    function cycleTermFontSize() {
+      state.termFontPx = state.termFontPx === 14 ? 16 : (state.termFontPx === 16 ? 18 : 14);
+      $('term-out').style.fontSize = state.termFontPx + 'px';
+      toast(`字号 ${state.termFontPx}px`);
+      if (state.activeTermId) {
+        const g = calcOptimalTermGrid();
+        sendJSON({ type: 'termResize', termId: state.activeTermId, cols: g.cols, rows: g.rows });
+      }
+    }
+
+    function fireAlmaAlert(session, alertReason) {
+      if (!alertReason) return;
+      navigator.vibrate?.([28, 45, 28]);
+      const title = alertReason === 'waiting_approval' ? `${session.title} 等待确认` : `${session.title} 任务已完成`;
+      if (!state.termOpen) {
+        state.termUnreadAlert = true;
+        $('term-dot').classList.remove('hidden');
+        toast(alertReason === 'waiting_approval' ? `${title} · 点右侧「终端」一键批准` : title, 3200);
+      }
+      if (document.visibilityState === 'hidden' && 'Notification' in window && Notification.permission === 'granted') {
+        try {
+          const n = new Notification(title, { body: session.snippet || '', tag: 'rd-alma-' + session.id });
+          n.onclick = () => { window.focus(); if (!state.termOpen) toggleTerminal(true); };
+        } catch (_) {}
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    boot();
+  </script>
+</body>
+</html>
